@@ -1,0 +1,2022 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+  <meta name="theme-color" content="#05030F"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <title>Lucky Bingo 🎱</title>
+  <link rel="manifest" href="data:application/json;charset=utf-8,%7B%22name%22%3A%22Lucky%20Bingo%22%2C%22short_name%22%3A%22Bingo%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%2305030F%22%2C%22theme_color%22%3A%22%2305030F%22%2C%22icons%22%3A%5B%5D%7D"/>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+    html,body,#root{height:100%;width:100%;}
+    body{background:#05030F;-webkit-font-smoothing:antialiased;overflow-x:hidden;}
+    button{touch-action:manipulation;}
+    button:active{transform:scale(0.95)!important;transition:transform 0.1s!important;}
+    input::placeholder{color:rgba(255,255,255,0.2);}
+    input[type=date]::-webkit-calendar-picker-indicator{filter:invert(0.5);}
+
+    /* GPU-friendly animations */
+    @keyframes floatBall{from{transform:translate3d(0,0,0) rotate(-8deg);}to{transform:translate3d(0,-18px,0) rotate(8deg);}}
+    @keyframes bounceDot{from{transform:translate3d(0,0,0);}to{transform:translate3d(0,-8px,0);}}
+    @keyframes pulseBtn{0%,100%{box-shadow:0 8px 40px rgba(168,85,247,.5);}50%{box-shadow:0 8px 60px rgba(168,85,247,.8),0 0 40px rgba(255,107,157,.3);}}
+    @keyframes ballDrop{0%{transform:translate3d(0,-50px,0) scale(.5);opacity:0;}70%{transform:translate3d(0,4px,0) scale(1.06);}100%{transform:translate3d(0,0,0) scale(1);opacity:1;}}
+    @keyframes bigBounce{0%{transform:scale(0) rotate(-10deg);}60%{transform:scale(1.12) rotate(3deg);}100%{transform:scale(1) rotate(0);}}
+    @keyframes confettiAnim{0%{transform:translate3d(0,0,0) rotate(0deg);opacity:1;}100%{transform:translate3d(var(--tx),var(--ty),0) rotate(var(--rot));opacity:0;}}
+    @keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+    @keyframes slideUp{from{transform:translate3d(0,100%,0);}to{transform:translate3d(0,0,0);}}
+    @keyframes slideDown{from{transform:translate3d(-50%,-20px,0);opacity:0;}to{transform:translate3d(-50%,0,0);opacity:1;}}
+    @keyframes shimmer{0%{background-position:-200% 0;}100%{background-position:200% 0;}}
+    @keyframes spin{from{transform:rotate(0deg);}to{transform:rotate(360deg);}  }
+    @keyframes scaleIn{from{transform:scale(0.8);opacity:0;}to{transform:scale(1);opacity:1;}}
+    @keyframes streakPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,140,0,0.4);}50%{box-shadow:0 0 0 8px rgba(255,140,0,0);}}
+    @keyframes markPop{0%{transform:scale(0.7);}60%{transform:scale(1.15);}100%{transform:scale(1);}}
+    @keyframes missShake{0%,100%{transform:translateX(0);}25%{transform:translateX(-4px);}75%{transform:translateX(4px);}}
+    @keyframes glowPulse{0%,100%{opacity:0.4;}50%{opacity:1;}}
+    @keyframes dailyBounce{0%,100%{transform:translateY(0);}50%{transform:translateY(-4px);}}
+    @keyframes coinSpin{0%{transform:rotateY(0deg) scale(1);}50%{transform:rotateY(180deg) scale(1.2);}100%{transform:rotateY(360deg) scale(1);}}
+    @keyframes coinPop{0%{transform:scale(0) rotate(-30deg);opacity:0;}60%{transform:scale(1.4) rotate(10deg);opacity:1;}100%{transform:scale(1) rotate(0);opacity:1;}}
+    @keyframes neonPulse{0%,100%{box-shadow:0 0 8px #A855F7,0 0 20px #A855F7;}50%{box-shadow:0 0 16px #FF6B9D,0 0 40px #FF6B9D;}}
+
+    .skeleton{background:linear-gradient(90deg,rgba(255,255,255,0.05) 25%,rgba(255,255,255,0.1) 50%,rgba(255,255,255,0.05) 75%);background-size:200% 100%;animation:shimmer 1.5s infinite;}
+    .spinner{width:28px;height:28px;border:3px solid rgba(255,255,255,0.1);border-top-color:#A855F7;border-radius:50%;animation:spin 0.8s linear infinite;display:inline-block;}
+    .cell-marked{animation:markPop 0.3s cubic-bezier(0.34,1.56,0.64,1);}
+    .cell-missed{animation:missShake 0.4s ease;}
+    .streak-badge{animation:streakPulse 2s ease infinite;}
+
+    ::-webkit-scrollbar{width:3px;}
+    ::-webkit-scrollbar-track{background:transparent;}
+    ::-webkit-scrollbar-thumb{background:rgba(168,85,247,.4);border-radius:2px;}
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback, useMemo } = React;
+
+/* ─── Audio ─────────────────────────────────────────────── */
+const AU = {
+  _ctx: null,
+  get ctx() { if (!this._ctx) this._ctx = new (window.AudioContext || window.webkitAudioContext)(); return this._ctx; },
+  _tone(freq, type, dur, vol, delay = 0) {
+    try {
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.connect(g); g.connect(this.ctx.destination);
+      o.type = type; o.frequency.value = freq;
+      const t = this.ctx.currentTime + delay;
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.start(t); o.stop(t + dur + 0.05);
+    } catch (_) {}
+  },
+  click() { this._tone(1100, "square", 0.04, 0.12); },
+  mark()  { this._tone(660, "sine", 0.15, 0.3); this._tone(880, "sine", 0.12, 0.25, 0.1); },
+  draw()  { this._tone(990, "sine", 0.1, 0.3); this._tone(1320, "sine", 0.12, 0.25, 0.07); },
+  bingo() { [523,659,784,1047,1319,1568,2093].forEach((n,i)=>this._tone(n,"sine",0.5,0.3,i*0.09)); },
+  lose()  { this._tone(300,"sawtooth",0.3,0.2); this._tone(220,"sawtooth",0.4,0.15,0.3); },
+  playBg() {
+    try {
+      const ctx = this.ctx;
+      const m = [[392,.6],[440,.3],[392,.3],[349,.6],[330,.6],[392,.6],[440,.3],[523,.3],[494,1.2]];
+      let t = ctx.currentTime + 0.2;
+      m.forEach(([f,d])=>{ const o=ctx.createOscillator(),g=ctx.createGain(); o.connect(g);g.connect(ctx.destination); o.type="triangle";o.frequency.value=f; g.gain.setValueAtTime(0.07,t);g.gain.exponentialRampToValueAtTime(0.0001,t+d*.9); o.start(t);o.stop(t+d);t+=d*.5; });
+    } catch(_){}
+  },
+};
+
+/* ─── Constants ─────────────────────────────────────────── */
+const COLS       = ["B","I","N","G","O"];
+const COL_COLORS = ["#FF6B9D","#A855F7","#3B82F6","#10B981","#F59E0B"];
+const BETS       = [0.5, 1, 3, 5, 10];
+const DRAW_MS    = 5000;
+const MISS_MS    = 4500;
+
+const FRIENDS_DATA = [
+  {id:1,name:"Aytən",avatar:"👩",online:true},
+  {id:2,name:"Rauf",avatar:"🧔",online:true},
+  {id:3,name:"Leyla",avatar:"👱‍♀️",online:false},
+  {id:4,name:"Tural",avatar:"🧑",online:true},
+  {id:5,name:"Nərmin",avatar:"👩‍🦱",online:false},
+  {id:6,name:"Elnur",avatar:"👨‍💼",online:true},
+];
+
+const LOBBY_PLAYERS = {
+  0.5:[{id:101,name:"Kamran",avatar:"👨"},{id:102,name:"Günel",avatar:"👩‍🦰"}],
+  1:  [{id:103,name:"Orxan",avatar:"🧔"},{id:104,name:"Sevinc",avatar:"👩‍🦱"},{id:105,name:"Ülviyyə",avatar:"👱‍♀️"}],
+  3:  [{id:106,name:"Anar",avatar:"👨‍💻"},{id:107,name:"Rəna",avatar:"🧑‍🦱"}],
+  5:  [{id:108,name:"Cavid",avatar:"🧑‍💼"}],
+  10: [{id:109,name:"Nərgiz",avatar:"👩"},{id:110,name:"Aslan",avatar:"👨‍💼"}],
+};
+
+const DAILY_MISSIONS = [
+  {id:1,icon:"🎯",title:"İlk Oyun",desc:"Bugün bir oyun oyna",target:1,reward:0.5,key:"games"},
+  {id:2,icon:"🏆",title:"Qalib Ol",desc:"1 oyun qazan",target:1,reward:1,key:"wins"},
+  {id:3,icon:"🎱",title:"5 Rəqəm",desc:"Bir turda 5 rəqəm işarələ",target:5,reward:0.3,key:"marks"},
+];
+
+const LEADERBOARD = [
+  {name:"Anar K.",avatar:"👨‍💻",wins:47,streak:8},
+  {name:"Günel M.",avatar:"👩‍🦰",wins:39,streak:5},
+  {name:"Orxan B.",avatar:"🧔",wins:31,streak:3},
+  {name:"Sevinc R.",avatar:"👩‍🦱",wins:28,streak:7},
+  {name:"Cavid A.",avatar:"🧑‍💼",wins:22,streak:2},
+];
+
+/* ─── Storage helpers ────────────────────────────────────── */
+const LS = {
+  get(k,def=null){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):def; }catch{return def;} },
+  set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch{} },
+};
+
+/* ─── Game helpers ───────────────────────────────────────── */
+function genCard() {
+  const card = [];
+  for(let c=0;c<5;c++){
+    const min=c*15+1,max=(c+1)*15;
+    const pool=Array.from({length:max-min+1},(_,i)=>i+min);
+    for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
+    card.push(pool.slice(0,5));
+  }
+  card[2][2]=0;
+  return card;
+}
+function flatNums(card){const s=new Set();card.forEach(col=>col.forEach(n=>{if(n!==0)s.add(n);}));return s;}
+function checkBingo(marked,card){
+  for(let r=0;r<5;r++) if([0,1,2,3,4].every(c=>marked.has(card[c][r]===0?"FREE":card[c][r]))) return true;
+  for(let c=0;c<5;c++) if([0,1,2,3,4].every(r=>marked.has(card[c][r]===0?"FREE":card[c][r]))) return true;
+  if([0,1,2,3,4].every(i=>marked.has(card[i][i]===0?"FREE":card[i][i]))) return true;
+  if([0,1,2,3,4].every(i=>marked.has(card[i][4-i]===0?"FREE":card[i][4-i]))) return true;
+  return false;
+}
+function getWinCells(marked,card){
+  const cells=new Set();
+  const add=arr=>arr.forEach(k=>cells.add(k));
+  for(let r=0;r<5;r++) if([0,1,2,3,4].every(c=>marked.has(card[c][r]===0?"FREE":card[c][r]))) add([0,1,2,3,4].map(c=>`${c}-${r}`));
+  for(let c=0;c<5;c++) if([0,1,2,3,4].every(r=>marked.has(card[c][r]===0?"FREE":card[c][r]))) add([0,1,2,3,4].map(r=>`${c}-${r}`));
+  if([0,1,2,3,4].every(i=>marked.has(card[i][i]===0?"FREE":card[i][i]))) add([0,1,2,3,4].map(i=>`${i}-${i}`));
+  if([0,1,2,3,4].every(i=>marked.has(card[i][4-i]===0?"FREE":card[i][4-i]))) add([0,1,2,3,4].map(i=>`${i}-${4-i}`));
+  return cells;
+}
+function getBallMeta(n){
+  if(n<=15)return{col:"B",color:"#FF6B9D"};
+  if(n<=30)return{col:"I",color:"#A855F7"};
+  if(n<=45)return{col:"N",color:"#3B82F6"};
+  if(n<=60)return{col:"G",color:"#10B981"};
+  return{col:"O",color:"#F59E0B"};
+}
+function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+/* ─── Confetti (RAF-based, GPU-friendly) ─────────────────── */
+function Confetti(){
+  const canvasRef = useRef(null);
+  useEffect(()=>{
+    const canvas = canvasRef.current;
+    if(!canvas) return;
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    const colors = ["#FF6B9D","#FFD700","#00F5FF","#A855F7","#10B981","#FF8C00"];
+    const particles = Array.from({length:60},(_,i)=>({
+      x: Math.random()*canvas.width,
+      y: canvas.height*0.7,
+      vx: (Math.random()-0.5)*8,
+      vy: -(Math.random()*15+8),
+      color: colors[i%6],
+      size: Math.random()*10+4,
+      shape: i%3,
+      gravity: 0.35,
+      alpha: 1,
+      rot: Math.random()*360,
+      rotV: (Math.random()-0.5)*6,
+    }));
+    let raf;
+    const draw = ()=>{
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      let alive=0;
+      particles.forEach(p=>{
+        p.x+=p.vx; p.y+=p.vy; p.vy+=p.gravity;
+        p.rot+=p.rotV; p.alpha-=0.012;
+        if(p.alpha<=0)return; alive++;
+        ctx.save();
+        ctx.globalAlpha=Math.max(0,p.alpha);
+        ctx.fillStyle=p.color;
+        ctx.translate(p.x,p.y);
+        ctx.rotate(p.rot*Math.PI/180);
+        if(p.shape===0){ctx.beginPath();ctx.arc(0,0,p.size/2,0,Math.PI*2);ctx.fill();}
+        else if(p.shape===1){ctx.fillRect(-p.size/2,-p.size/2,p.size,p.size);}
+        else{ctx.beginPath();ctx.moveTo(0,-p.size/2);ctx.lineTo(p.size/2,p.size/2);ctx.lineTo(-p.size/2,p.size/2);ctx.closePath();ctx.fill();}
+        ctx.restore();
+      });
+      if(alive>0) raf=requestAnimationFrame(draw);
+    };
+    raf=requestAnimationFrame(draw);
+    return()=>cancelAnimationFrame(raf);
+  },[]);
+  return <canvas ref={canvasRef} style={{position:"fixed",inset:0,pointerEvents:"none",zIndex:9999}}/>;
+}
+
+/* ─── Spinner ────────────────────────────────────────────── */
+function Spinner({size=28,color="#A855F7"}){
+  return <div style={{width:size,height:size,border:`3px solid rgba(255,255,255,0.1)`,borderTopColor:color,borderRadius:"50%",animation:"spin 0.8s linear infinite",display:"inline-block"}}/>;
+}
+
+/* ─── Skeleton ───────────────────────────────────────────── */
+function SkeletonCard(){
+  return(
+    <div style={{background:"linear-gradient(145deg,rgba(255,255,255,0.05),rgba(255,255,255,0.02))",border:"1px solid rgba(255,255,255,0.1)",borderRadius:16,overflow:"hidden"}}>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(5,1fr)"}}>
+        {[0,1,2,3,4].map(i=><div key={i} className="skeleton" style={{height:38,background:`linear-gradient(90deg,${COL_COLORS[i]}33 25%,${COL_COLORS[i]}55 50%,${COL_COLORS[i]}33 75%)`,backgroundSize:"200% 100%",animation:"shimmer 1.5s infinite"}}/>)}
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(5,1fr)",gap:2,padding:2,background:"rgba(0,0,0,0.3)"}}>
+        {Array.from({length:25},(_,i)=>(
+          <div key={i} className="skeleton" style={{aspectRatio:"1",borderRadius:8}}/>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ─── MiniBall ───────────────────────────────────────────── */
+function MiniBall({n,size=36}){
+  const {col,color}=getBallMeta(n);
+  return(<div style={{width:size,height:size,borderRadius:"50%",flexShrink:0,background:`radial-gradient(circle at 35% 30%,${color}ff,${color}77)`,boxShadow:`0 0 12px ${color}66,inset 0 2px 3px rgba(255,255,255,0.3)`,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",position:"relative",willChange:"transform"}}><div style={{position:"absolute",top:"16%",left:"20%",width:"28%",height:"18%",background:"rgba(255,255,255,0.4)",borderRadius:"50%",filter:"blur(1px)"}}/><div style={{fontSize:size*.22,fontFamily:"'Bebas Neue',cursive",color:"rgba(0,0,0,0.5)",lineHeight:1}}>{col}</div><div style={{fontSize:size*.3,fontFamily:"'Bebas Neue',cursive",color:"#fff",lineHeight:1,textShadow:"0 1px 2px rgba(0,0,0,0.5)"}}>{n}</div></div>);
+}
+
+/* ─── CardCell ───────────────────────────────────────────── */
+function CardCell({val,c,marked,missed,winCell,calledNums,onMark}){
+  const isFree=val===0;
+  const key=isFree?"FREE":val;
+  const isMarked=marked.has(key);
+  const isMissed=missed.has(val);
+  const isWin=winCell;
+  const isCallable=!isFree&&!isMarked&&!isMissed&&calledNums.has(val);
+  const calledArr=useMemo(()=>[...calledNums],[calledNums]);
+  const isLatest=calledArr.length>0&&val===calledArr[calledArr.length-1];
+  return(
+    <button onClick={()=>{if(isCallable){AU.mark();onMark(val);}}}
+      style={{aspectRatio:"1",borderRadius:8,outline:"none",border:isWin?"2px solid #FFD700":isLatest&&!isMarked&&!isMissed?"2px solid rgba(0,245,255,0.6)":"2px solid transparent",background:isFree?"linear-gradient(135deg,#FFD700,#FF8C00)":isWin?"linear-gradient(135deg,rgba(255,215,0,0.4),rgba(255,140,0,0.3))":isMarked?`linear-gradient(135deg,${COL_COLORS[c]}cc,${COL_COLORS[c]}88)`:isMissed?"rgba(255,60,60,0.12)":isLatest?"rgba(0,245,255,0.08)":"rgba(255,255,255,0.05)",cursor:isCallable?"pointer":"default",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",transition:"background 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease",transform:isMarked&&!isFree?"scale(0.9)":isLatest&&!isMarked&&!isMissed?"scale(1.05)":"scale(1)",boxShadow:isWin?`0 0 18px rgba(255,215,0,0.6)`:isLatest&&!isMarked&&!isMissed?`0 0 14px rgba(0,245,255,0.35)`:isMarked?`0 0 10px ${COL_COLORS[c]}66`:"none",position:"relative",overflow:"hidden",padding:1,willChange:"transform",minHeight:48,minWidth:48}}>
+      {isFree?(<div style={{fontSize:8,fontWeight:900,color:"#fff",fontFamily:"'Bebas Neue',cursive",letterSpacing:.5,textAlign:"center",lineHeight:1.2}}>FREE</div>):isMissed?(<><div style={{fontSize:13,fontFamily:"'Bebas Neue',cursive",color:"rgba(255,100,100,0.5)",lineHeight:1}}>{val}</div><div style={{fontSize:16,color:"rgba(255,60,60,0.7)",lineHeight:1,fontWeight:900}}>✕</div></>):(<>{isMarked&&<div style={{position:"absolute",inset:0,display:"flex",alignItems:"center",justifyContent:"center",fontSize:22,opacity:.2,pointerEvents:"none"}}>⭕</div>}<div style={{fontSize:14,fontWeight:900,color:isMarked||isWin?"#fff":isLatest&&!isMissed?"rgba(0,245,255,0.9)":"rgba(255,255,255,0.75)",fontFamily:"'Bebas Neue',cursive",lineHeight:1,textShadow:isMarked?"0 0 8px rgba(255,255,255,0.5)":isLatest?"0 0 8px rgba(0,245,255,0.5)":"none",position:"relative",zIndex:1}}>{val}</div>{isMarked&&<div style={{width:5,height:5,borderRadius:"50%",background:"rgba(255,255,255,0.8)",marginTop:1,position:"relative",zIndex:1}}/>}</>)}
+    </button>
+  );
+}
+
+/* ─── BingoCardUI ────────────────────────────────────────── */
+function BingoCardUI({card,marked,missed,winCells,calledNums,onMark,mini=false,loading=false}){
+  if(loading) return <SkeletonCard/>;
+  return(<div style={{background:"linear-gradient(145deg,rgba(255,255,255,0.05),rgba(255,255,255,0.02))",border:"1px solid rgba(255,255,255,0.1)",borderRadius:16,overflow:"hidden",boxShadow:"0 12px 40px rgba(0,0,0,0.5)"}}><div style={{display:"grid",gridTemplateColumns:"repeat(5,1fr)"}}>{COLS.map((l,i)=>(<div key={l} style={{background:COL_COLORS[i],padding:`${mini?6:9}px 0`,textAlign:"center",fontSize:mini?14:20,fontWeight:900,fontFamily:"'Bebas Neue',cursive",color:"#fff",letterSpacing:2}}>{l}</div>))}</div><div style={{display:"grid",gridTemplateColumns:"repeat(5,1fr)",gap:2,padding:2,background:"rgba(0,0,0,0.3)"}}>{Array.from({length:5},(_,r)=>Array.from({length:5},(_,c)=>(<CardCell key={`${c}-${r}`} val={card[c][r]} c={c} marked={marked} missed={missed} winCell={winCells.has(`${c}-${r}`)} calledNums={mini?new Set():calledNums} onMark={mini?()=>{}:onMark}/>)))}</div></div>);
+}
+
+/* ─── TopUpPopup ─────────────────────────────────────────── */
+function TopUpPopup({onClose,onTopUp}){
+  const [amount,setAmount]=useState(null);
+  const [pan,setPan]=useState("");
+  const [exp,setExp]=useState("");
+  const [cvv,setCvv]=useState("");
+  const [loading,setLoading]=useState(false);
+  const [done,setDone]=useState(false);
+  const formatPan=v=>{const d=v.replace(/\D/g,"").slice(0,16);return d.replace(/(.{4})/g,"$1 ").trim();};
+  const formatExp=v=>{const d=v.replace(/\D/g,"").slice(0,4);if(d.length>=3)return d.slice(0,2)+"/"+d.slice(2);return d;};
+  const canPay=amount&&pan.replace(/\s/g,"").length===16&&exp.length===5&&cvv.length===3;
+  const handlePay=()=>{if(!canPay)return;AU.click();setLoading(true);setTimeout(()=>{setLoading(false);setDone(true);AU.bingo();setTimeout(()=>{onTopUp(amount);onClose();},1500);},2000);};
+  return(
+    <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.8)",zIndex:400,display:"flex",alignItems:"flex-end",animation:"fadeIn .2s ease"}} onClick={onClose}>
+      <div onClick={e=>e.stopPropagation()} style={{width:"100%",maxWidth:430,margin:"0 auto",background:"linear-gradient(180deg,#1a0d30,#100820)",borderRadius:"24px 24px 0 0",border:"1px solid rgba(168,85,247,0.25)",borderBottom:"none",padding:"0 0 34px",animation:"slideUp .35s cubic-bezier(0.34,1.56,0.64,1)"}}>
+        <div style={{display:"flex",justifyContent:"center",padding:"12px 0 0"}}><div style={{width:40,height:4,borderRadius:2,background:"rgba(255,255,255,0.15)"}}/></div>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"14px 20px 16px"}}>
+          <div style={{fontFamily:"'Bebas Neue',cursive",fontSize:22,color:"#fff",letterSpacing:2}}>💳 BALANs ARTIR</div>
+          <button onClick={onClose} style={{background:"rgba(255,255,255,0.08)",border:"none",borderRadius:10,padding:"8px 14px",color:"rgba(255,255,255,0.6)",cursor:"pointer",fontSize:13,minHeight:44}}>✕</button>
+        </div>
+        <div style={{padding:"0 20px"}}>
+          {done?(<div style={{textAlign:"center",padding:"30px 0"}}><div style={{fontSize:60,marginBottom:8,animation:"bigBounce .5s cubic-bezier(0.34,1.56,0.64,1)"}}>✅</div><div style={{fontFamily:"'Bebas Neue',cursive",fontSize:26,color:"#10B981",letterSpacing:2}}>₼{amount} ƏLAVƏ OLUNDU!</div></div>):(<>
+            <div style={{fontSize:12,color:"rgba(255,255,255,0.4)",letterSpacing:2,fontFamily:"'Bebas Neue',cursive",marginBottom:10}}>MƏBLƏĞİ SEÇ</div>
+            <div style={{display:"flex",gap:8,marginBottom:18,flexWrap:"wrap"}}>
+              {[...BETS,20].map(b=>(<button key={b} onClick={()=>{AU.click();setAmount(b);}} style={{padding:"12px 18px",borderRadius:12,border:amount===b?"none":"1px solid rgba(255,255,255,0.1)",flexShrink:0,background:amount===b?"linear-gradient(135deg,#FF6B9D,#A855F7)":"rgba(255,255,255,0.07)",color:"#fff",fontSize:16,fontFamily:"'Bebas Neue',cursive",letterSpacing:1,cursor:"pointer",boxShadow:amount===b?"0 4px 16px rgba(255,107,157,0.35)":"none",minHeight:48}}>₼{b}</button>))}
+            </div>
+            <div style={{background:"linear-gradient(135deg,#1a1a4e,#2d1b69)",borderRadius:16,padding:"16px 20px",marginBottom:18,border:"1px solid rgba(168,85,247,0.3)"}}>
+              <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}><div style={{fontSize:11,color:"rgba(255,255,255,0.4)",letterSpacing:2,fontFamily:"'Bebas Neue',cursive"}}>BANK KARTI</div><div style={{fontSize:18}}>💳</div></div>
+              <input value={pan} onChange={e=>setPan(formatPan(e.target.value))} placeholder="0000 0000 0000 0000" style={{width:"100%",background:"rgba(255,255,255,0.06)",border:"1px solid rgba(255,255,255,0.1)",borderRadius:10,padding:"14px 16px",color:"#fff",fontSize:16,outline:"none",marginBottom:10,letterSpacing:2,fontFamily:"monospace",minHeight:52}}/>
+              <div style={{display:"flex",gap:10}}>
+                <input value={exp} onChange={e=>setExp(formatExp(e.target.value))} placeholder="AA/İL" style={{flex:1,background:"rgba(255,255,255,0.06)",border:"1px solid rgba(255,255,255,0.1)",borderRadius:10,padding:"14px 16px",color:"#fff",fontSize:15,outline:"none",fontFamily:"monospace",minHeight:52}}/>
+                <input value={cvv} onChange={e=>setCvv(e.target.value.replace(/\D/g,"").slice(0,3))} placeholder="CVV" style={{width:88,background:"rgba(255,255,255,0.06)",border:"1px solid rgba(255,255,255,0.1)",borderRadius:10,padding:"14px",color:"#fff",fontSize:15,outline:"none",fontFamily:"monospace",textAlign:"center",minHeight:52}}/>
+              </div>
+            </div>
+            <button onClick={handlePay} disabled={!canPay||loading} style={{width:"100%",padding:"17px",borderRadius:14,border:"none",background:canPay&&!loading?"linear-gradient(135deg,#10B981,#059669)":"rgba(255,255,255,0.06)",color:canPay&&!loading?"#fff":"rgba(255,255,255,0.3)",fontSize:16,fontFamily:"'Bebas Neue',cursive",letterSpacing:2,cursor:canPay&&!loading?"pointer":"default",display:"flex",alignItems:"center",justifyContent:"center",gap:10,minHeight:54}}>
+              {loading?<><Spinner size={22} color="#fff"/><span>İŞLƏNİR...</span></>:`💳 ₼${amount||"0"} ƏLAVƏ ET`}
+            </button>
+          </>)}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─── FriendsPopup ───────────────────────────────────────── */
+function FriendsPopup({onClose,onInvite,invited}){
+  return(
+    <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.8)",zIndex:300,display:"flex",alignItems:"flex-end",animation:"fadeIn .2s ease"}} onClick={onClose}>
+      <div onClick={e=>e.stopPropagation()} style={{width:"100%",maxWidth:430,margin:"0 auto",background:"linear-gradient(180deg,#1a0d30,#100820)",borderRadius:"24px 24px 0 0",border:"1px solid rgba(168,85,247,0.25)",borderBottom:"none",padding:"0 0 34px",animation:"slideUp .35s cubic-bezier(0.34,1.56,0.64,1)"}}>
+        <div style={{display:"flex",justifyContent:"center",padding:"12px 0 0"}}><div style={{width:40,height:4,borderRadius:2,background:"rgba(255,255,255,0.15)"}}/></div>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"14px 20px 16px"}}>
+          <div style={{fontFamily:"'Bebas Neue',cursive",fontSize:22,color:"#fff",letterSpacing:2}}>👥 DOSTLAR</div>
+          <button onClick={onClose} style={{background:"rgba(255,255,255,0.08)",border:"none",borderRadius:10,padding:"8px 14px",color:"rgba(255,255,255,0.6)",cursor:"pointer",fontSize:13,minHeight:44}}>✕</button>
+        </div>
+        <div style={{padding:"0 20px",maxHeight:340,overflowY:"auto"}}>
+          {FRIENDS_DATA.map(f=>(
+            <div key={f.id} style={{display:"flex",alignItems:"center",gap:12,padding:"14px 0",borderBottom:"1px solid rgba(255,255,255,0.06)"}}>
+              <div style={{width:48,height:48,borderRadius:"50%",background:f.online?"rgba(16,185,129,0.15)":"rgba(255,255,255,0.05)",border:`2px solid ${f.online?"rgba(16,185,129,0.4)":"rgba(255,255,255,0.1)"}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:24}}>{f.avatar}</div>
+              <div style={{flex:1}}><div style={{fontWeight:700,color:"#fff",fontSize:14}}>{f.name}</div><div style={{fontSize:11,color:f.online?"#10B981":"rgba(255,255,255,0.3)"}}>{f.online?"🟢 Onlayn":"⚫ Oflayn"}</div></div>
+              <button onClick={()=>{AU.click();onInvite(f);}} disabled={invited.has(f.id)||!f.online} style={{padding:"10px 16px",borderRadius:10,border:"none",background:invited.has(f.id)?"rgba(16,185,129,0.15)":f.online?"linear-gradient(135deg,#A855F7,#3B82F6)":"rgba(255,255,255,0.05)",color:invited.has(f.id)?"#10B981":f.online?"#fff":"rgba(255,255,255,0.2)",fontSize:12,fontFamily:"'Bebas Neue',cursive",letterSpacing:1,cursor:f.online&&!invited.has(f.id)?"pointer":"default",minHeight:44}}>{invited.has(f.id)?"✓ GÖNDERİLDİ":"DƏVƏT ET"}</button>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─── Daily Missions Panel ───────────────────────────────── */
+function DailyMissions({stats}){
+  const todayKey = new Date().toDateString();
+  const claimed = LS.get("claimed_missions",[]);
+  return(
+    <div style={{background:"rgba(255,255,255,0.03)",border:"1px solid rgba(255,215,0,0.15)",borderRadius:20,padding:16,marginBottom:16}}>
+      <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:12}}>
+        <span style={{fontSize:16,animation:"dailyBounce 2s ease infinite"}}>📋</span>
+        <span style={{fontFamily:"'Bebas Neue',cursive",fontSize:14,letterSpacing:2,color:"#FFD700"}}>GÜNDƏLİK MİSSİYALAR</span>
+      </div>
+      {DAILY_MISSIONS.map(m=>{
+        const prog = Math.min(stats[m.key]||0, m.target);
+        const done = prog>=m.target;
+        return(
+          <div key={m.id} style={{display:"flex",alignItems:"center",gap:10,marginBottom:10,padding:"10px 12px",background:done?"rgba(16,185,129,0.08)":"rgba(255,255,255,0.03)",borderRadius:12,border:`1px solid ${done?"rgba(16,185,129,0.25)":"rgba(255,255,255,0.07)"}`}}>
+            <span style={{fontSize:22}}>{m.icon}</span>
+            <div style={{flex:1}}>
+              <div style={{fontSize:12,fontWeight:700,color:done?"#10B981":"#fff",fontFamily:"'Bebas Neue',cursive",letterSpacing:1}}>{m.title}</div>
+              <div style={{height:3,background:"rgba(255,255,255,0.1)",borderRadius:2,marginTop:4}}><div style={{height:"100%",width:`${(prog/m.target)*100}%`,background:done?"#10B981":"linear-gradient(90deg,#FF6B9D,#A855F7)",borderRadius:2,transition:"width .5s ease"}}/></div>
+            </div>
+            <div style={{fontFamily:"'Bebas Neue',cursive",fontSize:11,color:"#FFD700",minWidth:48,textAlign:"right"}}>+₼{m.reward}<br/><span style={{color:done?"#10B981":"rgba(255,255,255,0.3)",fontSize:10}}>{prog}/{m.target}</span></div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ─── Leaderboard Panel ──────────────────────────────────── */
+function LeaderboardPanel({user,stats}){
+  const all = [...LEADERBOARD];
+  if(user) all.unshift({name:user.name,avatar:user.avatar||"😎",wins:stats.wins,streak:stats.streak});
+  const sorted = [...all].sort((a,b)=>b.wins-a.wins).slice(0,5);
+  return(
+    <div style={{background:"rgba(255,255,255,0.03)",border:"1px solid rgba(168,85,247,0.15)",borderRadius:20,padding:16}}>
+      <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:12}}>
+        <span style={{fontSize:16}}>🏆</span>
+        <span style={{fontFamily:"'Bebas Neue',cursive",fontSize:14,letterSpacing:2,color:"#A855F7"}}>LİDERLƏR TABLOSU</span>
+      </div>
+      {sorted.map((p,i)=>(
+        <div key={i} style={{display:"flex",alignItems:"center",gap:10,marginBottom:8,padding:"8px 10px",background:i===0?"rgba(255,215,0,0.08)":"rgba(255,255,255,0.02)",borderRadius:10,border:`1px solid ${i===0?"rgba(255,215,0,0.2)":"transparent"}`}}>
+          <div style={{width:24,fontFamily:"'Bebas Neue',cursive",fontSize:16,color:i===0?"#FFD700":i===1?"#C0C0C0":i===2?"#CD7F32":"rgba(255,255,255,0.3)",textAlign:"center"}}>{i+1}</div>
+          <span style={{fontSize:18}}>{p.avatar}</span>
+          <div style={{flex:1}}>
+            <div style={{fontSize:12,fontWeight:700,color:i===0?"#FFD700":"#fff",fontFamily:"'Bebas Neue',cursive",letterSpacing:1}}>{p.name}</div>
+            {p.streak>0&&<div style={{fontSize:10,color:"#FF8C00"}}>{p.streak}🔥 seriya</div>}
+          </div>
+          <div style={{fontFamily:"'Bebas Neue',cursive",fontSize:13,color:i===0?"#FFD700":"rgba(255,255,255,0.5)"}}>{p.wins} Q</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ─── RegisterScreen ─────────────────────────────────────── */
+function RegisterScreen({onBack,onRegister}){
+  const [form,setForm]=useState({name:"",surname:"",email:"",dob:""});
+  const [errors,setErrors]=useState({});
+  const [loading,setLoading]=useState(false);
+  const field=(key,label,type,ph)=>(<div style={{marginBottom:18}}>
+    <div style={{fontSize:11,color:"rgba(255,255,255,0.45)",letterSpacing:1.5,marginBottom:6,fontFamily:"'Bebas Neue',cursive"}}>{label}</div>
+    <input type={type} value={form[key]} onChange={e=>setForm(f=>({...f,[key]:e.target.value}))} placeholder={ph} style={{width:"100%",background:"rgba(255,255,255,0.05)",border:`1px solid ${errors[key]?"rgba(255,80,80,0.5)":"rgba(255,255,255,0.1)"}`,borderRadius:12,padding:"15px 16px",color:"#fff",fontSize:16,outline:"none",caretColor:"#A855F7",fontFamily:"'DM Sans',sans-serif",minHeight:52}}/>
+    {errors[key]&&<div style={{fontSize:11,color:"#FF6B9D",marginTop:4}}>{errors[key]}</div>}
+  </div>);
+  const handleSubmit=()=>{
+    const e={};
+    if(!form.name.trim())e.name="Ad daxil edin";
+    if(!form.surname.trim())e.surname="Soyad daxil edin";
+    if(!form.email.includes("@"))e.email="Düzgün email daxil edin";
+    if(!form.dob)e.dob="Doğum tarixi daxil edin";
+    else{const age=(Date.now()-new Date(form.dob))/(1000*60*60*24*365.25);if(age<18)e.dob="18 yaşdan yuxarı olmalısınız";}
+    if(Object.keys(e).length){setErrors(e);return;}
+    setLoading(true);setTimeout(()=>{setLoading(false);onRegister(form);},1200);
+  };
+  return(
+    <div style={{minHeight:"100vh",display:"flex",flexDirection:"column"}}>
+      <div style={{padding:"14px 16px",display:"flex",alignItems:"center",background:"rgba(5,3,15,0.95)",backdropFilter:"blur(12px)",borderBottom:"1px solid rgba(255,255,255,0.06)",position:"sticky",top:0,zIndex:50}}>
+        <button onClick={onBack} style={{background:"rgba(255,255,255,0.07)",border:"1px solid rgba(255,255,255,0.1)",borderRadius:10,padding:"10px 16px",color:"rgba(255,255,255,0.7)",fontSize:14,cursor:"pointer",fontFamily:"'Bebas Neue',cursive",letterSpacing:1,marginRight:12,minHeight:48}}>← GERİ</button>
+        <div style={{fontFamily:"'Bebas Neue',cursive",fontSize:20,letterSpacing:3,background:"linear-gradient(90deg,#FF6B9D,#A855F7)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>QEYDİYYAT</div>
+      </div>
+      <div style={{flex:1,padding:"30px 20px 40px"}}>
+        <div style={{textAlign:"center",marginBottom:28}}><div style={{fontSize:52,marginBottom:8}}>🎱</div><div style={{fontFamily:"'Bebas Neue',cursive",fontSize:22,color:"#fff",letterSpacing:2}}>HESAB YARAT</div><div style={{color:"rgba(255,255,255,0.35)",fontSize:13,marginTop:4}}>Lucky Bingo-ya xoş gəldiniz!</div></div>
+        {field("name","AD","text","Adınızı daxil edin")}
+        {field("surname","SOYAD","text","Soyadınızı daxil edin")}
+        {field("email","ELEKTRONİK POÇT","email","example@mail.com")}
+        <div style={{marginBottom:18}}>
+          <div style={{fontSize:11,color:"rgba(255,255,255,0.45)",letterSpacing:1.5,marginBottom:6,fontFamily:"'Bebas Neue',cursive"}}>DOĞUM TARİXİ</div>
+          <input type="date" value={form.dob} onChange={e=>setForm(f=>({...f,dob:e.target.value}))} style={{width:"100%",background:"rgba(255,255,255,0.05)",border:`1px solid ${errors.dob?"rgba(255,80,80,0.5)":"rgba(255,255,255,0.1)"}`,borderRadius:12,padding:"15px 16px",color:"#fff",fontSize:16,outline:"none",caretColor:"#A855F7",colorScheme:"dark",fontFamily:"'DM Sans',sans-serif",minHeight:52}}/>
+          {errors.dob&&<div style={{fontSize:11,color:"#FF6B9D",marginTop:4}}>{errors.dob}</div>}
+        </div>
+        <button onClick={handleSubmit} disabled={loading} style={{width:"100%",padding:"17px",marginTop:8,borderRadius:14,border:"none",background:"linear-gradient(135deg,#FF6B9D,#A855F7,#3B82F6)",color:"#fff",fontSize:18,fontFamily:"'Bebas Neue',cursive",letterSpacing:2,cursor:"pointer",boxShadow:"0 6px 28px rgba(168,85,247,0.4)",display:"flex",alignItems:"center",justifyContent:"center",gap:10,minHeight:56}}>
+          {loading?<><Spinner size={24} color="#fff"/><span>YARADILIR...</span></>:"✅ HESAB YARAT"}
+        </button>
+        <div style={{textAlign:"center",marginTop:16,color:"rgba(255,255,255,0.25)",fontSize:12}}>Qeydiyyatdan keçməklə istifadəçi razılaşmasını qəbul edirsiniz</div>
+      </div>
+    </div>
+  );
+}
+
+/* ─── HomeScreen ─────────────────────────────────────────── */
+function HomeScreen({onPlay,onRegister,onMiniGames,stats,user,onTopUp}){
+  const [showTopUp,setShowTopUp]=useState(false);
+  const [tab,setTab]=useState("missions"); // missions | leaderboard
+  useEffect(()=>{setTimeout(()=>AU.playBg(),300);},[]);
+  return(
+    <div style={{minHeight:"100vh",display:"flex",flexDirection:"column",alignItems:"center",padding:"24px 20px",textAlign:"center",position:"relative"}}>
+      {/* Floating balls background */}
+      <div style={{position:"fixed",inset:0,overflow:"hidden",pointerEvents:"none"}}>
+        {"BINGO".split("").map((l,i)=>(<div key={l} style={{position:"absolute",width:55,height:55,borderRadius:"50%",background:`radial-gradient(circle at 35% 30%,${COL_COLORS[i]},${COL_COLORS[i]}66)`,top:`${12+i*14}%`,left:i%2===0?`${2+i*2}%`:`${80-i*3}%`,animation:`floatBall ${3+i*.4}s ${i*.5}s ease-in-out infinite alternate`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:20,fontWeight:900,fontFamily:"'Bebas Neue',cursive",color:"rgba(0,0,0,0.4)",boxShadow:`0 0 25px ${COL_COLORS[i]}44`,willChange:"transform"}}>{l}</div>))}
+      </div>
+
+      {/* Top bar: user info or login */}
+      {user&&(<div style={{position:"absolute",top:14,right:16,zIndex:10}}>
+        <div style={{background:"rgba(255,255,255,0.05)",border:"1px solid rgba(168,85,247,0.25)",borderRadius:14,padding:"8px 14px",display:"flex",alignItems:"center",gap:8}}>
+          <div style={{fontSize:22}}>{user.avatar||"😎"}</div>
+          <div style={{textAlign:"left"}}>
+            <div style={{fontSize:12,fontWeight:700,color:"#fff",fontFamily:"'Bebas Neue',cursive",letterSpacing:1}}>{user.name}</div>
+            <div style={{fontSize:11,color:"#FFD700",fontFamily:"'Bebas Neue',cursive"}}>₼{user.balance.toFixed(2)}</div>
+          </div>
+        </div>
+      </div>)}
+
+      {/* Title */}
+      <div style={{position:"relative",zIndex:1,marginBottom:20,marginTop:user?40:0}}>
+        <div style={{fontSize:76,fontFamily:"'Bebas Neue',cursive",lineHeight:.9,background:"linear-gradient(180deg,#fff 0%,#FFD700 45%,#FF8C00 100%)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent",filter:"drop-shadow(0 0 30px rgba(255,215,0,0.4))"}}>LUCKY</div>
+        <div style={{fontSize:42,fontFamily:"'Bebas Neue',cursive",letterSpacing:16,marginTop:-6,background:"linear-gradient(90deg,#FF6B9D,#A855F7,#3B82F6,#10B981,#F59E0B)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent",filter:"drop-shadow(0 0 16px rgba(168,85,247,0.5))"}}>BINGO</div>
+        <div style={{display:"flex",gap:8,justifyContent:"center",marginTop:10}}>
+          {"BINGO".split("").map((l,i)=>(<div key={i} style={{width:28,height:28,borderRadius:"50%",background:`radial-gradient(circle at 35% 30%,${COL_COLORS[i]},${COL_COLORS[i]}88)`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:12,fontWeight:900,fontFamily:"'Bebas Neue',cursive",color:"#fff",boxShadow:`0 0 12px ${COL_COLORS[i]}88`,animation:`bounceDot 1s ${i*.12}s ease-in-out infinite alternate`}}>{l}</div>))}
+        </div>
+      </div>
+
+      {/* Stats row */}
+      <div style={{display:"flex",gap:12,marginBottom:20,position:"relative",zIndex:1}}>
+        {[{label:"OYUN",val:stats.games,icon:"🎮"},{label:"QALİB",val:stats.wins,icon:"🏆"},{label:"SERİYA",val:stats.streak,icon:"🔥",extra:stats.streak>0}].map(s=>(<div key={s.label} style={{background:"rgba(255,255,255,0.05)",border:`1px solid ${s.extra?"rgba(255,140,0,0.3)":"rgba(255,255,255,0.1)"}`,borderRadius:16,padding:"14px 16px",minWidth:80,animation:s.extra?"streakPulse 2s ease infinite":undefined}}>
+          <div style={{fontSize:22,fontFamily:"'Bebas Neue',cursive",color:s.extra?"#FF8C00":"#FFD700",lineHeight:1}}>{s.icon}{s.val}</div>
+          <div style={{fontSize:10,color:"rgba(255,255,255,0.3)",letterSpacing:1.5,marginTop:4,fontFamily:"'Bebas Neue',cursive"}}>{s.label}</div>
+        </div>))}
+      </div>
+
+      {/* Main CTA buttons */}
+      <div style={{position:"relative",zIndex:1,width:"100%",maxWidth:320,marginBottom:24}}>
+        {/* PLAY NOW - Primary big button */}
+        <button onClick={()=>{AU.click();onPlay();}} style={{width:"100%",padding:"20px 0",marginBottom:12,background:"linear-gradient(135deg,#FF6B9D,#A855F7,#3B82F6)",border:"none",borderRadius:50,color:"#fff",fontSize:26,fontFamily:"'Bebas Neue',cursive",letterSpacing:4,cursor:"pointer",boxShadow:"0 8px 36px rgba(168,85,247,0.5)",animation:"pulseBtn 2s ease-in-out infinite",minHeight:64}}>🎱 İNDİ OYNA</button>
+
+        {/* Balance / Register row */}
+        <div style={{display:"flex",gap:10,marginBottom:10}}>
+          {user ? (
+            <button onClick={()=>{AU.click();setShowTopUp(true);}} style={{flex:1,padding:"15px 0",background:"linear-gradient(135deg,rgba(255,215,0,0.15),rgba(255,140,0,0.1))",border:"1px solid rgba(255,215,0,0.3)",borderRadius:50,color:"#FFD700",fontSize:15,fontFamily:"'Bebas Neue',cursive",letterSpacing:2,cursor:"pointer",minHeight:52}}>💳 BALANs ARTIR</button>
+          ) : (
+            <button onClick={()=>{AU.click();onRegister();}} style={{flex:1,padding:"15px 0",background:"rgba(255,255,255,0.06)",border:"1px solid rgba(255,255,255,0.15)",borderRadius:50,color:"rgba(255,255,255,0.8)",fontSize:15,fontFamily:"'Bebas Neue',cursive",letterSpacing:2,cursor:"pointer",minHeight:52}}>📝 QEYDİYYAT</button>
+          )}
+        </div>
+        {/* Mini Games Hub */}
+        <div style={{marginTop:4}}>
+          <div style={{fontSize:10,color:"rgba(255,255,255,0.3)",letterSpacing:2,fontFamily:"'Bebas Neue',cursive",marginBottom:8,textAlign:"center"}}>🎮 MİNİ OYUNLAR</div>
+          <button onClick={()=>{AU.click();onMiniGames();}} style={{width:"100%",padding:"15px 0",background:"linear-gradient(135deg,rgba(255,107,157,0.15),rgba(168,85,247,0.1),rgba(59,130,246,0.1))",border:"1px solid rgba(168,85,247,0.4)",borderRadius:50,color:"#fff",fontSize:15,fontFamily:"'Bebas Neue',cursive",letterSpacing:2,cursor:"pointer",minHeight:52,animation:"neonPulse 3s ease infinite",display:"flex",alignItems:"center",justifyContent:"center",gap:10}}>
+            <span>🪙</span><span>🧱</span><span>🏃</span><span style={{marginLeft:6}}>MİNİ OYUNLAR MENYUSU</span>
+          </button>
+        </div>
+      </div>
+      <div style={{width:"100%",maxWidth:400,position:"relative",zIndex:1}}>
+        <div style={{display:"flex",gap:0,marginBottom:14,background:"rgba(255,255,255,0.05)",borderRadius:50,padding:4}}>
+          {[{key:"missions",label:"📋 MİSSİYALAR"},{key:"leaderboard",label:"🏆 LİDERLƏR"}].map(t=>(
+            <button key={t.key} onClick={()=>{AU.click();setTab(t.key);}} style={{flex:1,padding:"10px",borderRadius:50,border:"none",background:tab===t.key?"linear-gradient(135deg,#A855F7,#3B82F6)":"transparent",color:tab===t.key?"#fff":"rgba(255,255,255,0.4)",fontSize:12,fontFamily:"'Bebas Neue',cursive",letterSpacing:1,cursor:"pointer",transition:"all .2s ease",minHeight:44}}>{t.label}</button>
+          ))}
+        </div>
+        {tab==="missions" && <DailyMissions stats={stats}/>}
+        {tab==="leaderboard" && <LeaderboardPanel user={user} stats={stats}/>}
+      </div>
+
+      {showTopUp&&<TopUpPopup onClose={()=>setShowTopUp(false)} onTopUp={onTopUp}/>}
+    </div>
+  );
+}
+
+/* ─── LobbyScreen ────────────────────────────────────────── */
+function LobbyScreen({onBack,onJoinGame,user}){
+  const [selectedBet,setSelectedBet]=useState(1);
+  const [showFriends,setShowFriends]=useState(false);
+  const [invited,setInvited]=useState(new Set());
+  const [toast,setToast]=useState("");
+  const [joining,setJoining]=useState(false);
+  const showToast=(msg)=>{setToast(msg);setTimeout(()=>setToast(""),2500);};
+  const players=LOBBY_PLAYERS[selectedBet]||[];
+  const canAfford=!user||(user.balance>=selectedBet);
+  const handleJoin=(bet,ps)=>{
+    AU.click();
+    setJoining(true);
+    setTimeout(()=>{setJoining(false);onJoinGame(bet,ps);},800);
+  };
+  return(
+    <div style={{minHeight:"100vh",display:"flex",flexDirection:"column"}}>
+      <div style={{padding:"14px 16px",display:"flex",alignItems:"center",justifyContent:"space-between",background:"rgba(5,3,15,0.95)",backdropFilter:"blur(12px)",borderBottom:"1px solid rgba(255,255,255,0.06)",position:"sticky",top:0,zIndex:50}}>
+        <button onClick={onBack} style={{background:"rgba(255,255,255,0.07)",border:"1px solid rgba(255,255,255,0.1)",borderRadius:10,padding:"10px 16px",color:"rgba(255,255,255,0.7)",fontSize:14,cursor:"pointer",fontFamily:"'Bebas Neue',cursive",letterSpacing:1,minHeight:48}}>← GERİ</button>
+        <div style={{fontFamily:"'Bebas Neue',cursive",fontSize:20,letterSpacing:3,background:"linear-gradient(90deg,#FF6B9D,#A855F7)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>LOBBI</div>
+        <button onClick={()=>{AU.click();setShowFriends(true);}} style={{background:"rgba(168,85,247,0.15)",border:"1px solid rgba(168,85,247,0.3)",borderRadius:10,padding:"10px 14px",color:"#A855F7",fontSize:12,fontFamily:"'Bebas Neue',cursive",letterSpacing:1,cursor:"pointer",minHeight:48}}>👥 DOSTLAR</button>
+      </div>
+      {toast&&<div style={{position:"fixed",top:70,left:"50%",transform:"translateX(-50%)",background:"linear-gradient(135deg,#10B981,#059669)",borderRadius:12,padding:"10px 20px",color:"#fff",fontFamily:"'Bebas Neue',cursive",fontSize:13,letterSpacing:1,zIndex:200,animation:"slideDown .3s ease",whiteSpace:"nowrap"}}>{toast}</div>}
+      <div style={{padding:"20px 16px"}}>
+        <div style={{marginBottom:20}}>
+          <div style={{fontSize:11,color:"rgba(255,255,255,0.35)",letterSpacing:2,fontFamily:"'Bebas Neue',cursive",marginBottom:12}}>MƏRCİ SEÇ</div>
+          <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+            {BETS.map(b=>(<button key={b} onClick={()=>{AU.click();setSelectedBet(b);}} style={{padding:"13px 20px",borderRadius:50,border:selectedBet===b?"none":"1px solid rgba(255,255,255,0.1)",background:selectedBet===b?"linear-gradient(135deg,#FF6B9D,#A855F7)":"rgba(255,255,255,0.06)",color:selectedBet===b?"#fff":"rgba(255,255,255,0.6)",fontSize:16,fontFamily:"'Bebas Neue',cursive",letterSpacing:1,cursor:"pointer",boxShadow:selectedBet===b?"0 4px 20px rgba(255,107,157,0.4)":"none",minHeight:52}}>₼{b}</button>))}
+          </div>
+          {user&&!canAfford&&<div style={{marginTop:10,fontSize:12,color:"#FF6B9D",fontFamily:"'Bebas Neue',cursive",letterSpacing:1}}>⚠️ Balansınız kifayət deyil</div>}
+        </div>
+        <div style={{background:"rgba(255,255,255,0.03)",border:"1px solid rgba(255,255,255,0.07)",borderRadius:20,padding:16}}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
+            <div style={{fontFamily:"'Bebas Neue',cursive",fontSize:14,letterSpacing:2,color:"rgba(255,255,255,0.5)"}}>OYUNÇULAR</div>
+            <div style={{background:"rgba(16,185,129,0.15)",border:"1px solid rgba(16,185,129,0.3)",borderRadius:8,padding:"4px 12px",color:"#10B981",fontSize:11,fontFamily:"'Bebas Neue',cursive",letterSpacing:1}}>{players.length+1} OYUNÇU</div>
+          </div>
+          <div style={{display:"flex",alignItems:"center",gap:12,padding:"14px",marginBottom:8,background:"linear-gradient(135deg,rgba(255,215,0,0.08),rgba(255,140,0,0.05))",border:"1px solid rgba(255,215,0,0.25)",borderRadius:16}}>
+            <div style={{width:52,height:52,borderRadius:"50%",background:"linear-gradient(135deg,#FFD700,#FF8C00)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:26}}>{user?user.avatar||"😎":"😎"}</div>
+            <div style={{flex:1}}><div style={{fontWeight:700,color:"#FFD700",fontSize:15}}>{user?`${user.name} ${user.surname}`:"Siz"} <span style={{fontSize:11,color:"rgba(255,215,0,0.5)"}}>(Siz)</span></div></div>
+            <div style={{background:"rgba(255,215,0,0.15)",border:"1px solid rgba(255,215,0,0.3)",borderRadius:8,padding:"6px 12px",color:"#FFD700",fontSize:11,fontFamily:"'Bebas Neue',cursive"}}>HAZIRsınız</div>
+          </div>
+          {players.map(p=>(<div key={p.id} style={{display:"flex",alignItems:"center",gap:12,padding:"14px",marginBottom:8,background:"rgba(255,255,255,0.04)",border:"1px solid rgba(255,255,255,0.07)",borderRadius:16}}>
+            <div style={{width:52,height:52,borderRadius:"50%",background:"rgba(168,85,247,0.2)",border:"2px solid rgba(168,85,247,0.3)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:24}}>{p.avatar}</div>
+            <div style={{flex:1}}><div style={{fontWeight:700,color:"#fff",fontSize:15}}>{p.name}</div><div style={{fontSize:12,color:"rgba(255,255,255,0.35)"}}>Hazır</div></div>
+            <button disabled={!canAfford||joining} onClick={()=>handleJoin(selectedBet,[{name:"Siz",avatar:"😎",...(user||{})},p])} style={{padding:"12px 18px",borderRadius:10,border:"none",background:canAfford&&!joining?"linear-gradient(135deg,#10B981,#059669)":"rgba(255,255,255,0.06)",color:canAfford&&!joining?"#fff":"rgba(255,255,255,0.3)",fontSize:13,fontFamily:"'Bebas Neue',cursive",letterSpacing:1,cursor:canAfford&&!joining?"pointer":"default",boxShadow:canAfford&&!joining?"0 3px 12px rgba(16,185,129,0.35)":"none",minHeight:52,display:"flex",alignItems:"center",gap:6}}>
+              {joining?<Spinner size={18} color="#10B981"/>:"▶ OYNA"}
+            </button>
+          </div>))}
+          {players.length===0&&<div style={{textAlign:"center",padding:"40px 20px",color:"rgba(255,255,255,0.2)",fontFamily:"'Bebas Neue',cursive",fontSize:14,letterSpacing:2}}><div style={{fontSize:38,marginBottom:10}}>😴</div>OYUNÇU YOXDUR</div>}
+        </div>
+      </div>
+      {showFriends&&<FriendsPopup onClose={()=>setShowFriends(false)} onInvite={f=>{setInvited(prev=>new Set([...prev,f.id]));showToast(`${f.name} dəvət göndərildi! 🎉`);}} invited={invited}/>}
+    </div>
+  );
+}
+
+/* ─── GameScreen ─────────────────────────────────────────── */
+function GameScreen({bet,players,onEnd,user,setUser}){
+  const [cardLoading,setCardLoading]=useState(true);
+  const [cards]=useState(()=>players.map(()=>genCard()));
+  const [myMarked,setMyMarked]=useState(()=>new Set(["FREE"]));
+  const [myMissed,setMyMissed]=useState(()=>new Set());
+  const [oppMarked,setOppMarked]=useState(()=>new Set(["FREE"]));
+  const [pool]=useState(()=>shuffle(Array.from({length:75},(_,i)=>i+1)));
+  const [drawn,setDrawn]=useState([]);
+  const [calledNums,setCalledNums]=useState(new Set());
+  const [drawIdx,setDrawIdx]=useState(0);
+  const [myWinCells,setMyWinCells]=useState(new Set());
+  const [oppWinCells,setOppWinCells]=useState(new Set());
+  const [winner,setWinner]=useState(null);
+  const [showResult,setShowResult]=useState(false);
+  const [showFriends,setShowFriends]=useState(false);
+  const [invited,setInvited]=useState(new Set());
+  const [toast,setToast]=useState("");
+  const gameEndedRef=useRef(false);
+  const missTimers=useRef({});
+  const myCard=cards[0];
+  const oppCard=cards[1]||genCard();
+  const myNums=useRef(flatNums(myCard)).current;
+  const oppNums=useRef(flatNums(oppCard)).current;
+  const showToast=(msg)=>{setToast(msg);setTimeout(()=>setToast(""),2500);};
+
+  useEffect(()=>{const t=setTimeout(()=>setCardLoading(false),600);return()=>clearTimeout(t);},[]);
+
+  const endGame=useCallback((w)=>{
+    if(gameEndedRef.current)return;
+    gameEndedRef.current=true;
+    setWinner(w);
+    if(w==="me")AU.bingo();else AU.lose();
+    if(setUser)setUser(u=>u?({...u,balance:w==="me"?u.balance+(bet*2*0.9):u.balance}):u);
+    setTimeout(()=>setShowResult(true),700);
+  },[bet,setUser]);
+
+  useEffect(()=>{
+    if(gameEndedRef.current||drawIdx>=pool.length)return;
+    const id=setTimeout(()=>{
+      const num=pool[drawIdx];
+      AU.draw();
+      setDrawn(prev=>[num,...prev]);
+      setCalledNums(prev=>{const n=new Set(prev);n.add(num);return n;});
+      setDrawIdx(i=>i+1);
+      if(oppNums.has(num)){setTimeout(()=>{setOppMarked(prev=>{const nm=new Set(prev);nm.add(num);if(checkBingo(nm,oppCard)){setOppWinCells(getWinCells(nm,oppCard));endGame("opp");}return nm;});},Math.random()*500+100);}
+      if(myNums.has(num)){const tid=setTimeout(()=>{setMyMarked(cur=>{if(!cur.has(num)){setMyMissed(m=>{const nm=new Set(m);nm.add(num);return nm;});}return cur;});},MISS_MS);missTimers.current[num]=tid;}
+    },drawIdx===0?800:DRAW_MS);
+    return()=>clearTimeout(id);
+  },[drawIdx,pool,myNums,oppNums,oppCard,endGame]);
+
+  useEffect(()=>()=>Object.values(missTimers.current).forEach(clearTimeout),[]);
+
+  const handleMark=(val)=>{
+    if(gameEndedRef.current)return;
+    if(!calledNums.has(val))return;
+    clearTimeout(missTimers.current[val]);
+    setMyMarked(prev=>{const nm=new Set(prev);nm.add(val);if(checkBingo(nm,myCard)){setMyWinCells(getWinCells(nm,myCard));endGame("me");}return nm;});
+    AU.mark();
+  };
+
+  const last5=drawn.slice(0,5);
+  const myProg=Math.round((myMarked.size/25)*100);
+  const oppProg=Math.round((oppMarked.size/25)*100);
+
+  return(
+    <div style={{minHeight:"100vh",display:"flex",flexDirection:"column",paddingBottom:16}}>
+      {/* Header */}
+      <div style={{padding:"10px 14px",background:"rgba(5,3,15,0.95)",backdropFilter:"blur(12px)",borderBottom:"1px solid rgba(255,255,255,0.06)",position:"sticky",top:0,zIndex:50}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8}}>
+          <div style={{background:"linear-gradient(135deg,rgba(255,215,0,0.15),rgba(255,140,0,0.1))",border:"1px solid rgba(255,215,0,0.3)",borderRadius:8,padding:"6px 14px",fontFamily:"'Bebas Neue',cursive",color:"#FFD700",fontSize:14,letterSpacing:1}}>💰 ₼{bet}</div>
+          <button onClick={()=>{AU.click();setShowFriends(true);}} style={{background:"rgba(168,85,247,0.15)",border:"1px solid rgba(168,85,247,0.3)",borderRadius:8,padding:"7px 14px",color:"#A855F7",fontSize:12,fontFamily:"'Bebas Neue',cursive",letterSpacing:1,cursor:"pointer",minHeight:44}}>👥 DOST DƏVƏT ET</button>
+          <div style={{fontFamily:"'Bebas Neue',cursive",fontSize:13,color:"rgba(255,255,255,0.4)",letterSpacing:1}}>{drawIdx}/{pool.length}</div>
+        </div>
+        <div style={{background:"rgba(0,0,0,0.3)",borderRadius:12,border:"1px solid rgba(255,255,255,0.06)",padding:"8px 10px"}}>
+          <div style={{fontSize:9,color:"rgba(255,255,255,0.3)",letterSpacing:2,fontFamily:"'Bebas Neue',cursive",marginBottom:6}}>SON 5 RƏQƏM</div>
+          <div style={{display:"flex",gap:8,alignItems:"center"}}>
+            {last5.length===0&&<div style={{color:"rgba(255,255,255,0.15)",fontSize:12,fontFamily:"'Bebas Neue',cursive"}}>Başlıyor...</div>}
+            {last5.map((n,i)=>(<div key={`${n}-${i}`} style={{animation:i===0?"ballDrop .4s cubic-bezier(0.34,1.56,0.64,1)":"none",opacity:1-i*.14,transform:`scale(${1-i*.04})`,willChange:"transform"}}><MiniBall n={n} size={i===0?46:36}/></div>))}
+            {Array.from({length:Math.max(0,5-last5.length)},(_,i)=>(<div key={i} style={{width:36,height:36,borderRadius:"50%",background:"rgba(255,255,255,0.03)",border:"1px dashed rgba(255,255,255,0.08)"}}/>))}
+          </div>
+        </div>
+      </div>
+
+      {toast&&<div style={{position:"fixed",top:130,left:"50%",transform:"translateX(-50%)",background:"linear-gradient(135deg,#10B981,#059669)",borderRadius:12,padding:"10px 20px",color:"#fff",fontFamily:"'Bebas Neue',cursive",fontSize:13,letterSpacing:1,zIndex:200,animation:"slideDown .3s ease",boxShadow:"0 4px 20px rgba(16,185,129,0.4)",whiteSpace:"nowrap"}}>{toast}</div>}
+
+      <div style={{padding:"10px 12px",flex:1}}>
+        {/* Progress bars */}
+        <div style={{display:"flex",gap:8,marginBottom:10}}>
+          {[{label:user?user.name:"Siz",avatar:user?.avatar||"😎",prog:myProg,color:"#FFD700"},{label:players[1]?.name||"Rəqib",avatar:players[1]?.avatar||"🤖",prog:oppProg,color:"#FF6B9D"}].map((p,i)=>(<div key={i} style={{flex:1,background:"rgba(255,255,255,0.04)",border:`1px solid ${p.color}22`,borderRadius:12,padding:"8px 10px"}}>
+            <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:5}}>
+              <span style={{fontSize:14}}>{p.avatar}</span>
+              <span style={{fontWeight:700,color:p.color,fontSize:11,fontFamily:"'Bebas Neue',cursive",letterSpacing:1}}>{p.label}</span>
+              <span style={{marginLeft:"auto",fontFamily:"'Bebas Neue',cursive",color:p.color,fontSize:12}}>{p.prog}%</span>
+            </div>
+            <div style={{height:4,borderRadius:2,background:"rgba(255,255,255,0.08)"}}>
+              <div style={{height:"100%",width:`${p.prog}%`,borderRadius:2,background:p.color,transition:"width .5s ease"}}/>
+            </div>
+          </div>))}
+        </div>
+
+        {/* My card */}
+        <div style={{marginBottom:8}}>
+          <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:6}}>
+            <span style={{fontSize:16}}>{user?.avatar||"😎"}</span>
+            <span style={{fontFamily:"'Bebas Neue',cursive",color:"#FFD700",fontSize:13,letterSpacing:2}}>SİZİN KARTINIZ</span>
+          </div>
+          <BingoCardUI card={myCard} marked={myMarked} missed={myMissed} winCells={myWinCells} calledNums={calledNums} onMark={handleMark} loading={cardLoading}/>
+        </div>
+
+        {/* Opponent card */}
+        <div>
+          <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:6}}>
+            <span style={{fontSize:14}}>{players[1]?.avatar||"🤖"}</span>
+            <span style={{fontFamily:"'Bebas Neue',cursive",color:"#FF6B9D",fontSize:13,letterSpacing:2}}>{players[1]?.name||"RƏQİB"}</span>
+          </div>
+          <BingoCardUI card={oppCard} marked={oppMarked} missed={new Set()} winCells={oppWinCells} calledNums={new Set()} onMark={()=>{}} mini loading={cardLoading}/>
+        </div>
+      </div>
+
+      {/* Result overlay */}
+      {showResult&&(<div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.88)",zIndex:200,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",animation:"fadeIn .3s ease"}}>
+        {winner==="me"&&<Confetti/>}
+        <div style={{textAlign:"center",padding:"0 30px"}}>
+          <div style={{fontSize:80,marginBottom:4,animation:"bigBounce .5s cubic-bezier(0.34,1.56,0.64,1)"}}>{winner==="me"?"🏆":"😔"}</div>
+          <div style={{fontFamily:"'Bebas Neue',cursive",fontSize:winner==="me"?68:46,letterSpacing:winner==="me"?4:2,background:winner==="me"?"linear-gradient(135deg,#FFD700,#FF8C00,#FF6B9D)":"linear-gradient(135deg,#666,#444)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent",lineHeight:1}}>{winner==="me"?"BINGO!":"MƏĞLUB"}</div>
+          {winner==="me"?(<div style={{color:"#FFD700",fontSize:26,fontFamily:"'Bebas Neue',cursive",marginTop:8,letterSpacing:2}}>+₼{(bet*2*0.9).toFixed(2)} QAZANDINIZ!</div>):(<div style={{color:"rgba(255,255,255,0.4)",fontSize:14,marginTop:8,fontFamily:"'Bebas Neue',cursive",letterSpacing:2}}>-₼{bet} — {players[1]?.name} qalib oldu</div>)}
+        </div>
+        <div style={{display:"flex",gap:12,marginTop:36}}>
+          <button onClick={()=>onEnd(false)} style={{padding:"16px 30px",borderRadius:14,background:"rgba(255,255,255,0.08)",border:"1px solid rgba(255,255,255,0.15)",color:"rgba(255,255,255,0.7)",fontSize:16,fontFamily:"'Bebas Neue',cursive",letterSpacing:2,cursor:"pointer",minHeight:56}}>🏠 ÇIX</button>
+          <button onClick={()=>onEnd(true)} style={{padding:"16px 30px",borderRadius:14,background:"linear-gradient(135deg,#A855F7,#3B82F6)",border:"none",color:"#fff",fontSize:16,fontFamily:"'Bebas Neue',cursive",letterSpacing:2,cursor:"pointer",boxShadow:"0 6px 24px rgba(168,85,247,0.4)",minHeight:56}}>🔄 YENİDƏN</button>
+        </div>
+      </div>)}
+
+      {showFriends&&<FriendsPopup onClose={()=>setShowFriends(false)} onInvite={f=>{setInvited(prev=>new Set([...prev,f.id]));showToast(`${f.name} oyuna dəvət edildi! 🎉`);setShowFriends(false);}} invited={invited}/>}
+    </div>
+  );
+}
+
+/* ─── FlappyCoin Game ────────────────────────────────────── */
+function FlappyCoin({ onBack, user, setUser }) {
+  const canvasRef = useRef(null);
+  const stateRef = useRef({
+    phase: 'idle', // idle | playing | dead
+    ball: { x: 80, y: 200, vy: 0 },
+    pipes: [],
+    coins: [],
+    particles: [],
+    score: 0,
+    coins_collected: 0,
+    frame: 0,
+    pipeTimer: 0,
+    coinTimer: 0,
+    earned: 0,
+  });
+  const [display, setDisplay] = useState({ phase: 'idle', score: 0, earned: 0, coins: 0 });
+  const rafRef = useRef(null);
+
+  const GRAVITY = 0.45;
+  const JUMP = -8;
+  const PIPE_SPEED = 2.8;
+  const PIPE_GAP = 130;
+  const BALL_R = 18;
+  const W = 390, H = 600;
+
+  const resetState = () => {
+    stateRef.current = {
+      phase: 'idle', ball: { x: 80, y: 200, vy: 0 },
+      pipes: [], coins: [], particles: [],
+      score: 0, coins_collected: 0, frame: 0,
+      pipeTimer: 0, coinTimer: 0, earned: 0,
+    };
+  };
+
+  const spawnParticles = (x, y, color, count = 8) => {
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count;
+      const speed = Math.random() * 3 + 1.5;
+      stateRef.current.particles.push({
+        x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+        color, size: Math.random() * 6 + 3, alpha: 1, shape: i % 3,
+      });
+    }
+  };
+
+  const jump = useCallback(() => {
+    const s = stateRef.current;
+    if (s.phase === 'idle') {
+      s.phase = 'playing';
+      s.ball.vy = JUMP;
+      setDisplay(d => ({ ...d, phase: 'playing' }));
+      AU.mark();
+    } else if (s.phase === 'playing') {
+      s.ball.vy = JUMP;
+      AU.click();
+      spawnParticles(s.ball.x, s.ball.y, '#A855F7', 5);
+    }
+  }, []);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d');
+
+    const loop = () => {
+      const s = stateRef.current;
+      // clear
+      ctx.clearRect(0, 0, W, H);
+
+      // background gradient
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#0d0520'); bg.addColorStop(1, '#05030F');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+      // stars
+      ctx.fillStyle = 'rgba(255,255,255,0.4)';
+      for (let i = 0; i < 30; i++) {
+        const sx = (i * 137 + s.frame * 0.3) % W;
+        const sy = (i * 83) % H;
+        const sr = ((Math.sin(s.frame * 0.05 + i) + 1) / 2) * 1.5 + 0.3;
+        ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
+      }
+
+      if (s.phase === 'playing' || s.phase === 'dead') {
+        s.frame++;
+        if (s.phase === 'playing') {
+          // physics
+          s.ball.vy += GRAVITY;
+          s.ball.y += s.ball.vy;
+
+          // spawn pipes
+          s.pipeTimer++;
+          if (s.pipeTimer > 90) {
+            s.pipeTimer = 0;
+            const gap_y = 100 + Math.random() * (H - 280);
+            s.pipes.push({ x: W + 20, top: gap_y, bot: gap_y + PIPE_GAP, passed: false });
+          }
+          // spawn coins
+          s.coinTimer++;
+          if (s.coinTimer > 60) {
+            s.coinTimer = 0;
+            // sometimes gold coin
+            const gold = Math.random() < 0.15;
+            s.coins.push({ x: W + 10, y: 80 + Math.random() * (H - 180), gold, anim: 0, collected: false });
+          }
+
+          // move pipes
+          s.pipes.forEach(p => { p.x -= PIPE_SPEED; });
+          s.pipes = s.pipes.filter(p => p.x > -60);
+
+          // move coins
+          s.coins.forEach(c => { c.x -= PIPE_SPEED * 0.8; c.anim++; });
+          s.coins = s.coins.filter(c => c.x > -30);
+
+          // score: passed pipes
+          s.pipes.forEach(p => {
+            if (!p.passed && p.x + 40 < s.ball.x) {
+              p.passed = true; s.score++;
+              spawnParticles(s.ball.x + 30, s.ball.y, '#FFD700', 6);
+              AU.draw();
+            }
+          });
+
+          // coin collision
+          s.coins.forEach(c => {
+            if (c.collected) return;
+            const dx = c.x - s.ball.x, dy = c.y - s.ball.y;
+            if (Math.sqrt(dx * dx + dy * dy) < BALL_R + 12) {
+              c.collected = true;
+              s.coins_collected++;
+              const reward = c.gold ? 0.1 : 0.01;
+              s.earned = parseFloat((s.earned + reward).toFixed(2));
+              spawnParticles(c.x, c.y, c.gold ? '#FFD700' : '#10B981', 10);
+              AU.mark();
+            }
+          });
+
+          // collision: walls
+          if (s.ball.y - BALL_R < 0 || s.ball.y + BALL_R > H) {
+            s.phase = 'dead'; AU.lose();
+            spawnParticles(s.ball.x, s.ball.y, '#FF6B9D', 15);
+            const finalEarned = s.earned;
+            setDisplay({ phase: 'dead', score: s.score, earned: finalEarned, coins: s.coins_collected });
+            if (finalEarned > 0 && setUser) setUser(u => u ? ({ ...u, balance: parseFloat((u.balance + finalEarned).toFixed(2)) }) : u);
+          }
+
+          // collision: pipes
+          for (const p of s.pipes) {
+            const bx = s.ball.x, by = s.ball.y;
+            const pw = 50;
+            if (bx + BALL_R > p.x && bx - BALL_R < p.x + pw) {
+              if (by - BALL_R < p.top || by + BALL_R > p.bot) {
+                s.phase = 'dead'; AU.lose();
+                spawnParticles(bx, by, '#FF6B9D', 15);
+                const finalEarned = s.earned;
+                setDisplay({ phase: 'dead', score: s.score, earned: finalEarned, coins: s.coins_collected });
+                if (finalEarned > 0 && setUser) setUser(u => u ? ({ ...u, balance: parseFloat((u.balance + finalEarned).toFixed(2)) }) : u);
+                break;
+              }
+            }
+          }
+        }
+
+        // draw pipes
+        s.pipes.forEach(p => {
+          const pw = 50;
+          // top pipe
+          const tg = ctx.createLinearGradient(p.x, 0, p.x + pw, 0);
+          tg.addColorStop(0, '#7C3AED'); tg.addColorStop(1, '#A855F7');
+          ctx.fillStyle = tg;
+          ctx.fillRect(p.x, 0, pw, p.top - 10);
+          ctx.fillStyle = 'rgba(255,107,157,0.6)';
+          ctx.fillRect(p.x - 5, p.top - 22, pw + 10, 22);
+          // glow
+          ctx.shadowColor = '#A855F7'; ctx.shadowBlur = 18;
+          ctx.fillStyle = 'rgba(168,85,247,0.1)';
+          ctx.fillRect(p.x, 0, pw, p.top);
+          ctx.shadowBlur = 0;
+
+          // bottom pipe
+          const bg2 = ctx.createLinearGradient(p.x, 0, p.x + pw, 0);
+          bg2.addColorStop(0, '#7C3AED'); bg2.addColorStop(1, '#A855F7');
+          ctx.fillStyle = bg2;
+          ctx.fillRect(p.x, p.bot + 10, pw, H - p.bot - 10);
+          ctx.fillStyle = 'rgba(255,107,157,0.6)';
+          ctx.fillRect(p.x - 5, p.bot, pw + 10, 22);
+          ctx.shadowColor = '#A855F7'; ctx.shadowBlur = 18;
+          ctx.fillStyle = 'rgba(168,85,247,0.1)';
+          ctx.fillRect(p.x, p.bot, pw, H - p.bot);
+          ctx.shadowBlur = 0;
+        });
+
+        // draw coins
+        s.coins.forEach(c => {
+          if (c.collected) return;
+          const pulse = Math.sin(c.anim * 0.1) * 0.15 + 1;
+          ctx.save();
+          ctx.translate(c.x, c.y + Math.sin(c.anim * 0.05) * 4);
+          ctx.scale(pulse, pulse);
+          ctx.shadowColor = c.gold ? '#FFD700' : '#10B981';
+          ctx.shadowBlur = 18;
+          ctx.beginPath();
+          ctx.arc(0, 0, c.gold ? 14 : 10, 0, Math.PI * 2);
+          ctx.fillStyle = c.gold ? 'radial-gradient(#FFD700,#FF8C00)' : '#10B981';
+          ctx.fillStyle = c.gold ? '#FFD700' : '#10B981';
+          ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = c.gold ? 'rgba(255,140,0,0.7)' : 'rgba(0,80,40,0.7)';
+          ctx.font = `bold ${c.gold ? 14 : 10}px 'Bebas Neue', cursive`;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(c.gold ? '₼' : '+', 0, 0);
+          ctx.restore();
+        });
+
+        // draw ball
+        const bx = s.ball.x, by = s.ball.y;
+        const tilt = Math.min(Math.max(s.ball.vy * 3, -45), 45);
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.rotate((tilt * Math.PI) / 180);
+        // glow
+        ctx.shadowColor = '#FF6B9D';
+        ctx.shadowBlur = 24;
+        const ballGrad = ctx.createRadialGradient(-6, -6, 2, 0, 0, BALL_R);
+        ballGrad.addColorStop(0, '#fff');
+        ballGrad.addColorStop(0.3, '#FF6B9D');
+        ballGrad.addColorStop(1, '#A855F7');
+        ctx.fillStyle = ballGrad;
+        ctx.beginPath(); ctx.arc(0, 0, BALL_R, 0, Math.PI * 2); ctx.fill();
+        ctx.shadowBlur = 0;
+        // shine
+        ctx.fillStyle = 'rgba(255,255,255,0.4)';
+        ctx.beginPath(); ctx.ellipse(-5, -6, 6, 4, -0.5, 0, Math.PI * 2); ctx.fill();
+        // coin icon
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        ctx.font = 'bold 14px Bebas Neue, cursive';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('₼', 0, 1);
+        ctx.restore();
+
+        // particles
+        s.particles.forEach(p => {
+          p.x += p.vx; p.y += p.vy; p.vy += 0.1; p.alpha -= 0.025;
+          if (p.alpha <= 0) return;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.alpha);
+          ctx.fillStyle = p.color;
+          ctx.shadowColor = p.color; ctx.shadowBlur = 8;
+          if (p.shape === 0) { ctx.beginPath(); ctx.arc(p.x, p.y, p.size / 2, 0, Math.PI * 2); ctx.fill(); }
+          else if (p.shape === 1) { ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size); }
+          else { ctx.font = `${p.size + 4}px Arial`; ctx.textAlign = 'center'; ctx.fillText('★', p.x, p.y); }
+          ctx.restore();
+        });
+        s.particles = s.particles.filter(p => p.alpha > 0);
+
+        // HUD: score
+        if (s.phase === 'playing') {
+          ctx.fillStyle = 'rgba(0,0,0,0.4)';
+          ctx.fillRect(W / 2 - 50, 16, 100, 36);
+          ctx.fillStyle = '#FFD700';
+          ctx.font = 'bold 22px Bebas Neue, cursive';
+          ctx.textAlign = 'center';
+          ctx.fillText(`⭐ ${s.score}`, W / 2, 40);
+          ctx.fillStyle = '#10B981';
+          ctx.font = 'bold 13px Bebas Neue, cursive';
+          ctx.fillText(`+₼${s.earned.toFixed(2)}`, W / 2, 62);
+        }
+      }
+
+      // idle screen
+      if (s.phase === 'idle') {
+        ctx.fillStyle = 'rgba(255,255,255,0.08)';
+        ctx.fillRect(W / 2 - 110, H / 2 - 60, 220, 120);
+        ctx.fillStyle = '#FFD700';
+        ctx.font = 'bold 36px Bebas Neue, cursive';
+        ctx.textAlign = 'center';
+        ctx.fillText('FLAPPY COIN', W / 2, H / 2 - 20);
+        ctx.fillStyle = 'rgba(255,255,255,0.6)';
+        ctx.font = '16px DM Sans, sans-serif';
+        ctx.fillText('Toxunun / Klikləyin — Başla!', W / 2, H / 2 + 12);
+        ctx.fillStyle = '#10B981';
+        ctx.font = 'bold 13px Bebas Neue, cursive';
+        ctx.fillText('Sikkə yığ → Real pul qazan!', W / 2, H / 2 + 36);
+
+        // bounce ball in idle
+        const idleY = H / 2 - 130 + Math.sin(Date.now() * 0.003) * 12;
+        ctx.save();
+        ctx.translate(W / 2, idleY);
+        ctx.shadowColor = '#FF6B9D'; ctx.shadowBlur = 24;
+        const ig = ctx.createRadialGradient(-6, -6, 2, 0, 0, BALL_R);
+        ig.addColorStop(0, '#fff'); ig.addColorStop(0.3, '#FF6B9D'); ig.addColorStop(1, '#A855F7');
+        ctx.fillStyle = ig;
+        ctx.beginPath(); ctx.arc(0, 0, BALL_R, 0, Math.PI * 2); ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        ctx.font = 'bold 14px Bebas Neue, cursive';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('₼', 0, 1);
+        ctx.restore();
+      }
+
+      rafRef.current = requestAnimationFrame(loop);
+    };
+
+    rafRef.current = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(rafRef.current);
+  }, []);
+
+  const handleTap = useCallback(() => {
+    const s = stateRef.current;
+    if (s.phase === 'dead') {
+      resetState();
+      setDisplay({ phase: 'idle', score: 0, earned: 0, coins: 0 });
+    } else {
+      jump();
+    }
+  }, [jump]);
+
+  return (
+    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: '#05030F' }}>
+      {/* Header */}
+      <div style={{ padding: '12px 16px', background: 'rgba(5,3,15,0.95)', backdropFilter: 'blur(12px)', borderBottom: '1px solid rgba(255,255,255,0.06)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'sticky', top: 0, zIndex: 50 }}>
+        <button onClick={onBack} style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, padding: '10px 16px', color: 'rgba(255,255,255,0.7)', fontSize: 14, cursor: 'pointer', fontFamily: "'Bebas Neue',cursive", letterSpacing: 1, minHeight: 48 }}>← GERİ</button>
+        <div style={{ fontFamily: "'Bebas Neue',cursive", fontSize: 18, letterSpacing: 3, background: 'linear-gradient(90deg,#FFD700,#FF6B9D)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>🪙 FLAPPY COIN</div>
+        {user && <div style={{ background: 'rgba(255,215,0,0.12)', border: '1px solid rgba(255,215,0,0.3)', borderRadius: 10, padding: '8px 14px', fontFamily: "'Bebas Neue',cursive", color: '#FFD700', fontSize: 13 }}>₼{user.balance.toFixed(2)}</div>}
+      </div>
+
+      {/* Canvas */}
+      <div style={{ flex: 1, display: 'flex', justifyContent: 'center', alignItems: 'flex-start', position: 'relative' }}>
+        <canvas
+          ref={canvasRef}
+          onClick={handleTap}
+          onTouchStart={e => { e.preventDefault(); handleTap(); }}
+          style={{ display: 'block', cursor: 'pointer', touchAction: 'none', maxWidth: '100%', height: 'auto' }}
+        />
+
+        {/* Dead overlay */}
+        {display.phase === 'dead' && (
+          <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.78)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', animation: 'fadeIn .3s ease' }}>
+            <div style={{ fontSize: 70, marginBottom: 8 }}>💥</div>
+            <div style={{ fontFamily: "'Bebas Neue',cursive", fontSize: 40, letterSpacing: 4, color: '#FF6B9D', marginBottom: 4 }}>OYUN BİTDİ</div>
+            <div style={{ fontFamily: "'Bebas Neue',cursive", fontSize: 22, color: '#FFD700', marginBottom: 4 }}>⭐ {display.score} KEÇİD</div>
+            <div style={{ fontFamily: "'Bebas Neue',cursive", fontSize: 18, color: '#10B981', marginBottom: 4 }}>🪙 {display.coins} SİKKƏ</div>
+            {display.earned > 0 && (
+              <div style={{ fontFamily: "'Bebas Neue',cursive", fontSize: 24, color: '#FFD700', background: 'rgba(255,215,0,0.1)', border: '1px solid rgba(255,215,0,0.3)', borderRadius: 12, padding: '10px 24px', marginBottom: 12, animation: 'bigBounce .5s ease' }}>
+                +₼{display.earned.toFixed(2)} QAZANDINIZ!
+              </div>
+            )}
+            <div style={{ color: 'rgba(255,255,255,0.4)', fontSize: 14, marginBottom: 24 }}>Yenidən oynamaq üçün toxunun</div>
+            <button onClick={handleTap} style={{ padding: '16px 36px', borderRadius: 50, border: 'none', background: 'linear-gradient(135deg,#FF6B9D,#A855F7)', color: '#fff', fontSize: 18, fontFamily: "'Bebas Neue',cursive", letterSpacing: 2, cursor: 'pointer', boxShadow: '0 6px 24px rgba(168,85,247,0.5)' }}>🔄 YENİDƏN</button>
+          </div>
+        )}
+      </div>
+
+      {/* Info strip */}
+      <div style={{ padding: '12px 16px', background: 'rgba(0,0,0,0.5)', display: 'flex', justifyContent: 'center', gap: 24 }}>
+        <div style={{ textAlign: 'center' }}><div style={{ fontSize: 18 }}>🪙</div><div style={{ fontFamily: "'Bebas Neue',cursive", fontSize: 11, color: 'rgba(255,255,255,0.4)', letterSpacing: 1 }}>+₼0.01</div></div>
+        <div style={{ textAlign: 'center' }}><div style={{ fontSize: 18 }}>💰</div><div style={{ fontFamily: "'Bebas Neue',cursive", fontSize: 11, color: '#FFD700', letterSpacing: 1 }}>GOLD +₼0.10</div></div>
+        <div style={{ textAlign: 'center' }}><div style={{ fontSize: 18 }}>⭐</div><div style={{ fontFamily: "'Bebas Neue',cursive", fontSize: 11, color: 'rgba(255,255,255,0.4)', letterSpacing: 1 }}>KEÇİD +XAL</div></div>
+      </div>
+    </div>
+  );
+}
+
+/* ─── MiniGamesMenu ──────────────────────────────────────── */
+function MiniGamesMenu({onBack,onSelectGame,user}){
+  const GAMES=[
+    {id:"flappy",icon:"🪙",title:"Flappy Coin",desc:"Tullan, sikkə yığ, pul qazan!",reward:"₼0.01–₼0.10/sikkə",color:"#FF6B9D",glow:"rgba(255,107,157,0.4)",tag:"HOT"},
+    {id:"blockblast",icon:"🧱",title:"Block Blast",desc:"Blokları partlat, combo yığ!",reward:"₼0.005/blok + combo bonus",color:"#A855F7",glow:"rgba(168,85,247,0.4)",tag:"YENİ"},
+    {id:"coinrunner",icon:"🏃",title:"Coin Runner",desc:"Qaç, sikkə yığ, tələlərden qaç!",reward:"₼0.02/sikkə + jackpot",color:"#10B981",glow:"rgba(16,185,129,0.4)",tag:"YENİ"},
+  ];
+  return(
+    <div style={{minHeight:"100vh",display:"flex",flexDirection:"column",background:"radial-gradient(ellipse at 50% 0%,#1a0533 0%,#05030F 65%)"}}>
+      <div style={{padding:"14px 16px",display:"flex",alignItems:"center",justifyContent:"space-between",background:"rgba(5,3,15,0.95)",backdropFilter:"blur(12px)",borderBottom:"1px solid rgba(255,255,255,0.06)",position:"sticky",top:0,zIndex:50}}>
+        <button onClick={onBack} style={{background:"rgba(255,255,255,0.07)",border:"1px solid rgba(255,255,255,0.1)",borderRadius:10,padding:"10px 16px",color:"rgba(255,255,255,0.7)",fontSize:14,cursor:"pointer",fontFamily:"'Bebas Neue',cursive",letterSpacing:1,minHeight:48}}>← GERİ</button>
+        <div style={{fontFamily:"'Bebas Neue',cursive",fontSize:20,letterSpacing:3,background:"linear-gradient(90deg,#FF6B9D,#A855F7,#10B981)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>🎮 MİNİ OYUNLAR</div>
+        {user&&<div style={{background:"rgba(255,215,0,0.12)",border:"1px solid rgba(255,215,0,0.3)",borderRadius:10,padding:"8px 14px",fontFamily:"'Bebas Neue',cursive",color:"#FFD700",fontSize:13}}>₼{user.balance.toFixed(2)}</div>}
+        {!user&&<div style={{width:60}}/>}
+      </div>
+      <div style={{padding:"24px 16px",flex:1}}>
+        <div style={{textAlign:"center",marginBottom:28}}>
+          <div style={{fontFamily:"'Bebas Neue',cursive",fontSize:13,letterSpacing:3,color:"rgba(255,255,255,0.3)",marginBottom:6}}>OYNA VƏ REAL PUL QAZAN</div>
+          <div style={{display:"flex",justifyContent:"center",gap:6}}>
+            {"🎮🕹️🎯".split("").map((e,i)=>(<span key={i} style={{fontSize:24,animation:`bounceDot ${1+i*.2}s ${i*.15}s ease-in-out infinite alternate`}}>{e}</span>))}
+          </div>
+        </div>
+        {GAMES.map((g,i)=>(
+          <button key={g.id} onClick={()=>onSelectGame(g.id)}
+            style={{width:"100%",marginBottom:16,padding:0,background:"transparent",border:"none",cursor:"pointer",textAlign:"left"}}>
+            <div style={{background:`linear-gradient(135deg,rgba(5,3,15,0.9),rgba(26,5,51,0.8))`,border:`1px solid ${g.color}44`,borderRadius:20,padding:"20px",position:"relative",overflow:"hidden",boxShadow:`0 8px 32px ${g.glow}`,transition:"transform .2s ease"}}>
+              {/* glow orb */}
+              <div style={{position:"absolute",top:-30,right:-30,width:100,height:100,borderRadius:"50%",background:g.color,opacity:0.08,filter:"blur(20px)"}}/>
+              {/* tag */}
+              <div style={{position:"absolute",top:14,right:14,background:g.color,borderRadius:6,padding:"3px 10px",fontFamily:"'Bebas Neue',cursive",fontSize:11,letterSpacing:1,color:"#fff"}}>{g.tag}</div>
+              <div style={{display:"flex",alignItems:"center",gap:16}}>
+                <div style={{width:64,height:64,borderRadius:18,background:`linear-gradient(135deg,${g.color}33,${g.color}11)`,border:`2px solid ${g.color}55`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:32,flexShrink:0,boxShadow:`0 0 20px ${g.glow}`}}>{g.icon}</div>
+                <div style={{flex:1,minWidth:0}}>
+                  <div style={{fontFamily:"'Bebas Neue',cursive",fontSize:22,letterSpacing:2,color:"#fff",marginBottom:4}}>{g.title}</div>
+                  <div style={{fontSize:13,color:"rgba(255,255,255,0.5)",marginBottom:8,lineHeight:1.4}}>{g.desc}</div>
+                  <div style={{display:"inline-flex",alignItems:"center",gap:6,background:"rgba(255,215,0,0.1)",border:"1px solid rgba(255,215,0,0.25)",borderRadius:8,padding:"4px 10px"}}>
+                    <span style={{fontSize:12}}>💰</span>
+                    <span style={{fontFamily:"'Bebas Neue',cursive",fontSize:11,color:"#FFD700",letterSpacing:1}}>{g.reward}</span>
+                  </div>
+                </div>
+                <div style={{color:g.color,fontSize:22,flexShrink:0}}>▶</div>
+              </div>
+            </div>
+          </button>
+        ))}
+        <div style={{marginTop:8,padding:"16px",background:"rgba(255,255,255,0.02)",border:"1px solid rgba(255,255,255,0.06)",borderRadius:16,textAlign:"center"}}>
+          <div style={{fontFamily:"'Bebas Neue',cursive",fontSize:11,letterSpacing:2,color:"rgba(255,255,255,0.25)"}}>🔒 TEZLIKLƏ — SLOT SPIN & DICE DUEL</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─── BlockBlast Game (Real Drag & Place mechanic) ──────── */
+const GS=8; // grid size 8x8
+const CELL=38; // cell px
+const BB_COLORS_REAL=["#3B82F6","#EF4444","#10B981","#F59E0B","#A855F7","#06B6D4","#FF6B9D"];
+const BB_PIECES=[
+  // 2x2 square
+  {shape:[[1,1],[1,1]],color:0},
+  // 1x4 horizontal
+  {shape:[[1,1,1,1]],color:3},
+  // 4x1 vertical
+  {shape:[[1],[1],[1],[1]],color:2},
+  // L-shape
+  {shape:[[1,0],[1,0],[1,1]],color:5},
+  // J-shape
+  {shape:[[0,1],[0,1],[1,1]],color:4},
+  // T-shape
+  {shape:[[1,1,1],[0,1,0]],color:1},
+  // S-shape
+  {shape:[[0,1,1],[1,1,0]],color:6},
+  // Z-shape
+  {shape:[[1,1,0],[0,1,1]],color:0},
+  // 1x3
+  {shape:[[1,1,1]],color:3},
+  // 3x1
+  {shape:[[1],[1],[1]],color:2},
+  // 1x2
+  {shape:[[1,1]],color:5},
+  // 2x1
+  {shape:[[1],[1]],color:1},
+  // single
+  {shape:[[1]],color:6},
+  // 3x3
+  {shape:[[1,1,1],[1,1,1],[1,1,1]],color:3},
+  // 2x3
+  {shape:[[1,1],[1,1],[1,1]],color:0},
+];
+function mkEmptyGrid(){return Array.from({length:GS},()=>Array(GS).fill(null));}
+function randPiece(){const p=BB_PIECES[Math.floor(Math.random()*BB_PIECES.length)];return{...p,id:Math.random()};}
+function mkTray(){return[randPiece(),randPiece(),randPiece()];}
+
+function BlockBlast({onBack,user,setUser}){
+  const [grid,setGrid]=useState(mkEmptyGrid);
+  const [tray,setTray]=useState(mkTray);
+  const [dragging,setDragging]=useState(null); // {trayIdx, piece, offsetR, offsetC}
+  const [hoverCell,setHoverCell]=useState(null); // {r,c}
+  const [clearAnim,setClearAnim]=useState([]); // [{r,c}] cells being cleared
+  const [score,setScore]=useState(0);
+  const [earned,setEarned]=useState(0);
+  const [comboCount,setComboCount]=useState(0);
+  const [comboMsg,setComboMsg]=useState(null);
+  const [gameOver,setGameOver]=useState(false);
+  const [totalCleared,setTotalCleared]=useState(0);
+  const gridRef=useRef(null);
+
+  // Check if piece can be placed at r,c
+  const canPlace=useCallback((g,piece,r,c)=>{
+    for(let pr=0;pr<piece.shape.length;pr++){
+      for(let pc=0;pc<piece.shape[pr].length;pc++){
+        if(!piece.shape[pr][pc])continue;
+        const gr=r+pr,gc=c+pc;
+        if(gr<0||gr>=GS||gc<0||gc>=GS)return false;
+        if(g[gr][gc]!==null)return false;
+      }
+    }
+    return true;
+  },[]);
+
+  // Place piece, return new grid
+  const placePiece=useCallback((g,piece,r,c)=>{
+    const ng=g.map(row=>[...row]);
+    for(let pr=0;pr<piece.shape.length;pr++){
+      for(let pc=0;pc<piece.shape[pr].length;pc++){
+        if(!piece.shape[pr][pc])continue;
+        ng[r+pr][c+pc]=BB_COLORS_REAL[piece.color];
+      }
+    }
+    return ng;
+  },[]);
+
+  // Find full rows & cols after placement
+  const findClears=useCallback((g)=>{
+    const cells=new Set();
+    // full rows
+    for(let r=0;r<GS;r++){
+      if(g[r].every(c=>c!==null)){
+        for(let c=0;c<GS;c++)cells.add(`${r},${c}`);
+      }
+    }
+    // full cols
+    for(let c=0;c<GS;c++){
+      if(g.every(row=>row[c]!==null)){
+        for(let r=0;r<GS;r++)cells.add(`${r},${c}`);
+      }
+    }
+    return[...cells].map(k=>{const[r,c]=k.split(",").map(Number);return{r,c};});
+  },[]);
+
+  // Clear cells from grid
+  const clearCells=useCallback((g,cells)=>{
+    const ng=g.map(row=>[...row]);
+    cells.forEach(({r,c})=>{ng[r][c]=null;});
+    return ng;
+  },[]);
+
+  // Check if any piece in tray can be placed
+  const hasAnyMove=useCallback((g,t)=>{
+    return t.some(piece=>piece&&[...Array(GS)].some((_,r)=>[...Array(GS)].some((_,c)=>canPlace(g,piece,r,c))));
+  },[canPlace]);
+
+  // Get ghost position from drag
+  const getGhostCell=useCallback(()=>{
+    if(!dragging||!hoverCell)return null;
+    return{r:hoverCell.r,c:hoverCell.c};
+  },[dragging,hoverCell]);
+
+  const ghostCell=getGhostCell();
+  const ghostCells=useMemo(()=>{
+    if(!dragging||!ghostCell)return new Set();
+    const s=new Set();
+    const{piece}=dragging;
+    for(let pr=0;pr<piece.shape.length;pr++){
+      for(let pc=0;pc<piece.shape[pr].length;pc++){
+        if(piece.shape[pr][pc])s.add(`${ghostCell.r+pr},${ghostCell.c+pc}`);
+      }
+    }
+    return s;
+  },[dragging,ghostCell]);
+
+  const isValidGhost=useMemo(()=>{
+    if(!dragging||!ghostCell)return false;
+    return canPlace(grid,dragging.piece,ghostCell.r,ghostCell.c);
+  },[dragging,ghostCell,grid,canPlace]);
+
+  // Pointer events on grid
+  const handleGridPointerMove=useCallback((e)=>{
+    if(!dragging||!gridRef.current)return;
+    const rect=gridRef.current.getBoundingClientRect();
+    const x=e.clientX-rect.left;
+    const y=e.clientY-rect.top;
+    const c=Math.floor(x/(CELL+2));
+    const r=Math.floor(y/(CELL+2));
+    setHoverCell({r,c});
+  },[dragging]);
+
+  const handleGridPointerUp=useCallback(()=>{
+    if(!dragging||!ghostCell)return;
+    if(isValidGhost){
+      AU.click();
+      let ng=placePiece(grid,dragging.piece,ghostCell.r,ghostCell.c);
+      const clears=findClears(ng);
+      let newScore=score;
+      let newEarned=earned;
+      let newCombo=comboCount;
+      let cleared=totalCleared;
+
+      if(clears.length>0){
+        setClearAnim(clears);
+        setTimeout(()=>setClearAnim([]),500);
+        ng=clearCells(ng,clears);
+        const lines=new Set();
+        clears.forEach(({r,c})=>{lines.add(`r${r}`);lines.add(`c${c}`);});
+        const lineCount=lines.size;
+        newCombo=comboCount+1;
+        const comboMult=newCombo>=2?newCombo:1;
+        const pts=clears.length*10*comboMult;
+        const earnedAmt=parseFloat((clears.length*0.01*comboMult).toFixed(3));
+        newScore=score+pts;
+        newEarned=parseFloat((earned+earnedAmt).toFixed(3));
+        cleared=totalCleared+clears.length;
+        AU.bingo();
+        if(newCombo>=2){
+          setComboMsg(`${newCombo}x COMBO! +₼${earnedAmt.toFixed(3)}`);
+          setTimeout(()=>setComboMsg(null),1500);
+        }
+        if(setUser)setUser(u=>u?({...u,balance:parseFloat((u.balance+earnedAmt).toFixed(2))}):u);
+      } else {
+        newCombo=0;
+        const pts=dragging.piece.shape.flat().filter(Boolean).length*5;
+        newScore=score+pts;
+        AU.mark();
+      }
+
+      // New tray
+      const newTray=tray.map((p,i)=>i===dragging.trayIdx?null:p);
+      const allUsed=newTray.every(p=>p===null);
+      const finalTray=allUsed?mkTray():newTray;
+
+      setGrid(ng);
+      setScore(newScore);
+      setEarned(newEarned);
+      setComboCount(newCombo);
+      setTotalCleared(cleared);
+      setTray(finalTray);
+
+      // Check game over
+      const checkTray=allUsed?finalTray:newTray.filter(Boolean);
+      if(!hasAnyMove(ng,checkTray)){
+        setTimeout(()=>setGameOver(true),600);
+      }
+    }
+    setDragging(null);
+    setHoverCell(null);
+  },[dragging,ghostCell,isValidGhost,grid,tray,score,earned,comboCount,totalCleared,placePiece,findClears,clearCells,hasAnyMove,setUser]);
+
+  const handleReset=()=>{
+    setGrid(mkEmptyGrid());
+    setTray(mkTray());
+    setScore(0);setEarned(0);setComboCount(0);setTotalCleared(0);setGameOver(false);
+  };
+
+  // Highlighted cells in clearing animation
+  const clearSet=useMemo(()=>new Set(clearAnim.map(({r,c})=>`${r},${c}`)),[clearAnim]);
+
+  return(
+    <div style={{minHeight:"100vh",display:"flex",flexDirection:"column",background:"linear-gradient(180deg,#1a1040 0%,#0d0820 100%)",userSelect:"none"}}
+      onPointerMove={handleGridPointerMove}
+      onPointerUp={handleGridPointerUp}>
+      {/* Header */}
+      <div style={{padding:"12px 16px",background:"rgba(5,3,15,0.95)",backdropFilter:"blur(12px)",borderBottom:"1px solid rgba(255,255,255,0.07)",display:"flex",alignItems:"center",justifyContent:"space-between",position:"sticky",top:0,zIndex:50}}>
+        <button onClick={onBack} style={{background:"rgba(255,255,255,0.07)",border:"1px solid rgba(255,255,255,0.1)",borderRadius:10,padding:"10px 16px",color:"rgba(255,255,255,0.7)",fontSize:14,cursor:"pointer",fontFamily:"'Bebas Neue',cursive",letterSpacing:1,minHeight:48}}>← GERİ</button>
+        <div style={{fontFamily:"'Bebas Neue',cursive",fontSize:18,letterSpacing:3,background:"linear-gradient(90deg,#A855F7,#3B82F6)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>🧱 BLOCK BLAST</div>
+        {user&&<div style={{background:"rgba(255,215,0,0.12)",border:"1px solid rgba(255,215,0,0.3)",borderRadius:10,padding:"8px 14px",fontFamily:"'Bebas Neue',cursive",color:"#FFD700",fontSize:13}}>₼{user.balance.toFixed(2)}</div>}
+        {!user&&<div style={{width:60}}/>}
+      </div>
+
+      {/* Stats */}
+      <div style={{display:"flex",gap:8,padding:"8px 14px",background:"rgba(0,0,0,0.4)"}}>
+        {[
+          {label:"XAL",val:score,color:"#FFD700",icon:"⭐"},
+          {label:"QAZANC",val:`₼${earned.toFixed(2)}`,color:"#10B981",icon:"💚"},
+          {label:"COMBO",val:comboCount>=2?`x${comboCount}`:"—",color:comboCount>=2?"#FF6B9D":"rgba(255,255,255,0.3)",icon:"🔥"},
+        ].map(s=>(
+          <div key={s.label} style={{flex:1,background:"rgba(255,255,255,0.04)",borderRadius:10,padding:"7px 8px",textAlign:"center",border:`1px solid ${s.color}22`}}>
+            <div style={{fontFamily:"'Bebas Neue',cursive",fontSize:15,color:s.color}}>{s.icon} {s.val}</div>
+            <div style={{fontSize:9,color:"rgba(255,255,255,0.25)",letterSpacing:1.5,fontFamily:"'Bebas Neue',cursive"}}>{s.label}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Combo message */}
+      {comboMsg&&(
+        <div style={{position:"fixed",top:"40%",left:"50%",transform:"translate(-50%,-50%)",zIndex:300,pointerEvents:"none",textAlign:"center",animation:"bigBounce .4s cubic-bezier(0.34,1.56,0.64,1)"}}>
+          <div style={{fontFamily:"'Bebas Neue',cursive",fontSize:44,letterSpacing:4,background:"linear-gradient(135deg,#FFD700,#FF6B9D)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent",filter:"drop-shadow(0 0 24px rgba(255,215,0,0.9))"}}>{comboMsg}</div>
+        </div>
+      )}
+
+      {/* Grid */}
+      <div style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"flex-start",padding:"12px 8px 4px"}}>
+        <div ref={gridRef}
+          style={{display:"grid",gridTemplateColumns:`repeat(${GS},${CELL}px)`,gap:2,
+            background:"rgba(15,10,35,0.9)",padding:6,borderRadius:16,
+            border:"1px solid rgba(168,85,247,0.25)",boxShadow:"0 8px 40px rgba(0,0,0,0.6)",
+            touchAction:"none",cursor:dragging?"none":"default"}}>
+          {Array.from({length:GS},(_,r)=>Array.from({length:GS},(_,c)=>{
+            const key=`${r},${c}`;
+            const cell=grid[r][c];
+            const isGhost=ghostCells.has(key);
+            const isClear=clearSet.has(key);
+            return(
+              <div key={key}
+                style={{width:CELL,height:CELL,borderRadius:7,position:"relative",
+                  background:isClear?"#ffffff":cell?`linear-gradient(145deg,${cell}ee,${cell}99)`:
+                    isGhost?(isValidGhost?`rgba(255,255,255,0.18)`:"rgba(255,60,60,0.18)"):"rgba(255,255,255,0.04)",
+                  border:isClear?"2px solid #FFD700":cell?`1px solid ${cell}88`:
+                    isGhost?(isValidGhost?"2px solid rgba(255,255,255,0.5)":"2px solid rgba(255,80,80,0.5)"):"1px solid rgba(255,255,255,0.06)",
+                  boxShadow:cell?`0 2px 8px ${cell}55,inset 0 1px 2px rgba(255,255,255,0.2)`:"none",
+                  transition:isClear?"all .1s ease":"background .15s,border .15s",
+                  transform:isClear?"scale(1.15)":"scale(1)",
+                  overflow:"hidden"}}>
+                {cell&&!isClear&&<div style={{position:"absolute",top:4,left:5,width:"35%",height:"20%",background:"rgba(255,255,255,0.4)",borderRadius:3}}/>}
+                {isClear&&<div style={{position:"absolute",inset:0,background:"radial-gradient(circle,#fff 0%,#FFD70088 60%,transparent 100%)",animation:"glowPulse .4s ease"}}/>}
+              </div>
+            );
+          }))}
+        </div>
+
+        {/* Tray — piece selector */}
+        <div style={{marginTop:14,display:"flex",justifyContent:"center",gap:16,padding:"12px 16px",background:"rgba(0,0,0,0.35)",borderRadius:16,border:"1px solid rgba(255,255,255,0.07)"}}>
+          {tray.map((piece,trayIdx)=>(
+            <div key={trayIdx} style={{width:90,height:90,display:"flex",alignItems:"center",justifyContent:"center",
+              background:piece?"rgba(255,255,255,0.04)":"transparent",
+              borderRadius:12,border:piece?"1px solid rgba(255,255,255,0.1)":"none",
+              cursor:piece?"grab":"default",flexShrink:0,
+              opacity:dragging&&dragging.trayIdx===trayIdx?0.3:1,
+              transition:"opacity .2s"}}>
+              {piece&&(
+                <div
+                  onPointerDown={e=>{
+                    e.preventDefault();
+                    setDragging({trayIdx,piece});
+                    setHoverCell(null);
+                  }}
+                  style={{display:"inline-grid",
+                    gridTemplateColumns:`repeat(${piece.shape[0].length},18px)`,
+                    gap:2,cursor:"grabbing",touchAction:"none"}}>
+                  {piece.shape.map((row,pr)=>row.map((cell,pc)=>(
+                    <div key={`${pr}-${pc}`}
+                      style={{width:18,height:18,borderRadius:4,
+                        background:cell?`linear-gradient(145deg,${BB_COLORS_REAL[piece.color]},${BB_COLORS_REAL[piece.color]}99)`:"transparent",
+                        boxShadow:cell?`0 2px 6px ${BB_COLORS_REAL[piece.color]}66,inset 0 1px 1px rgba(255,255,255,0.3)`:"none"}}>
+                      {cell?<div style={{position:"absolute",top:2,left:3,width:"30%",height:"20%",background:"rgba(255,255,255,0.5)",borderRadius:2}}/>:null}
+                    </div>
+                  )))}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+        <div style={{marginTop:8,fontSize:11,color:"rgba(255,255,255,0.2)",fontFamily:"'Bebas Neue',cursive",letterSpacing:1,textAlign:"center"}}>
+          PARÇANİ TUTUB GRİD-Ə APAR → BURAX
+        </div>
+      </div>
+
+      {/* Drag ghost overlay */}
+      {dragging&&(
+        <div style={{position:"fixed",inset:0,pointerEvents:"none",zIndex:400}}>
+          {/* Just visual hint — ghost shown on grid already */}
+        </div>
+      )}
+
+      {/* Game Over overlay */}
+      {gameOver&&(
+        <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.88)",zIndex:500,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",animation:"fadeIn .3s ease"}}>
+          <div style={{fontSize:72,marginBottom:8}}>😔</div>
+          <div style={{fontFamily:"'Bebas Neue',cursive",fontSize:44,letterSpacing:4,color:"#A855F7",marginBottom:8}}>OYUN BİTDİ</div>
+          <div style={{fontFamily:"'Bebas Neue',cursive",fontSize:22,color:"#FFD700",marginBottom:4}}>⭐ {score} XAL</div>
+          <div style={{fontFamily:"'Bebas Neue',cursive",fontSize:22,color:"#10B981",marginBottom:4}}>🧱 {totalCleared} XANA</div>
+          {earned>0&&(
+            <div style={{fontFamily:"'Bebas Neue',cursive",fontSize:26,color:"#FFD700",background:"rgba(255,215,0,0.1)",border:"1px solid rgba(255,215,0,0.3)",borderRadius:12,padding:"10px 28px",marginBottom:20,animation:"bigBounce .5s ease"}}>
+              +₼{earned.toFixed(2)} QAZANDINIZ!
+            </div>
+          )}
+          <div style={{display:"flex",gap:12,marginTop:8}}>
+            <button onClick={onBack} style={{padding:"14px 24px",borderRadius:12,background:"rgba(255,255,255,0.08)",border:"1px solid rgba(255,255,255,0.15)",color:"rgba(255,255,255,0.7)",fontSize:16,fontFamily:"'Bebas Neue',cursive",letterSpacing:2,cursor:"pointer",minHeight:52}}>🏠 ÇIXIŞ</button>
+            <button onClick={handleReset} style={{padding:"14px 28px",borderRadius:12,border:"none",background:"linear-gradient(135deg,#A855F7,#3B82F6)",color:"#fff",fontSize:16,fontFamily:"'Bebas Neue',cursive",letterSpacing:2,cursor:"pointer",boxShadow:"0 6px 24px rgba(168,85,247,0.5)",minHeight:52}}>🔄 YENİDƏN</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ─── CoinRunner Game (Hard Mode) ───────────────────────── */
+function CoinRunner({onBack,user,setUser}){
+  const canvasRef=useRef(null);
+  const W=390,H=440,GROUND=350,PR=15;
+
+  const mkState=()=>({
+    phase:"idle",
+    player:{x:60,y:GROUND-PR,vy:0,onGround:true,invincible:0},
+    coins:[],particles:[],traps:[],boosts:[],
+    score:0,earned:0,frame:0,
+    spawnTimer:0,trapTimer:0,
+    speed:3.2,speedTimer:0,
+    jackpotProgress:0,distance:0,
+    jackpotReady:false,jackpotSpun:false,
+    lives:3, // 3 can
+    diffLevel:1, // artan çətinlik
+  });
+
+  const stateRef=useRef(mkState());
+  const [display,setDisplay]=useState({phase:"idle",score:0,earned:0,lives:3,jackpotReady:false});
+  const rafRef=useRef(null);
+
+  // ── Spawn helpers ──
+  const spawnSpike=(s,x,opts={})=>{
+    // type: 'single'|'double'|'triple'|'tall'|'air'|'moving'
+    const type=opts.type||'single';
+    const baseY=GROUND;
+    if(type==='single'){
+      s.traps.push({x,y:baseY-22,w:18,h:22,type:'spike',moving:false});
+    } else if(type==='double'){
+      s.traps.push({x,y:baseY-22,w:18,h:22,type:'spike',moving:false});
+      s.traps.push({x:x+26,y:baseY-22,w:18,h:22,type:'spike',moving:false});
+    } else if(type==='triple'){
+      for(let i=0;i<3;i++)
+        s.traps.push({x:x+i*24,y:baseY-22,w:18,h:22,type:'spike',moving:false});
+    } else if(type==='tall'){
+      // yüksək tikan — atlamaq lazım
+      s.traps.push({x,y:baseY-38,w:20,h:38,type:'spike_tall',moving:false});
+    } else if(type==='air'){
+      // havada tikan — altından keçmək olmur, üstündən atlamaq lazım
+      const airY=GROUND-PR*2-55-Math.random()*30;
+      s.traps.push({x,y:airY,w:18,h:22,type:'spike_air',moving:false,baseY:airY});
+    } else if(type==='moving'){
+      // hərəkətli tikan — yuxarı-aşağı
+      s.traps.push({x,y:baseY-28,w:18,h:28,type:'spike_moving',moving:true,moveAnim:0,baseY:baseY-28});
+    } else if(type==='wall'){
+      // divar — 2 tikan üst-üstə
+      s.traps.push({x,y:baseY-22,w:20,h:22,type:'spike',moving:false});
+      s.traps.push({x,y:baseY-48,w:20,h:22,type:'spike',moving:false});
+    }
+  };
+
+  const spawnCoin=(s,x,gold)=>{
+    s.coins.push({x,y:GROUND-PR-35-Math.random()*60,gold:gold||false,anim:0,hit:false});
+  };
+  const spawnBoost=(s,x)=>{
+    s.boosts.push({x,y:GROUND-PR-55,anim:0,hit:false});
+  };
+  const addParticles=(s,x,y,color,count=8)=>{
+    for(let i=0;i<count;i++){
+      const a=(Math.PI*2*i)/count;
+      s.particles.push({x,y,vx:Math.cos(a)*(2+Math.random()*3),vy:Math.sin(a)*(2+Math.random()*3)-2,color,size:4+Math.random()*4,alpha:1});
+    }
+  };
+
+  const jump=useCallback(()=>{
+    const s=stateRef.current;
+    if(s.phase==='idle'){
+      s.phase='playing';s.player.vy=-12;s.player.onGround=false;
+      setDisplay(d=>({...d,phase:'playing'}));AU.mark();return;
+    }
+    if(s.phase==='playing'&&s.player.onGround){
+      s.player.vy=-12;s.player.onGround=false;AU.click();
+    }
+    if(s.phase==='dead'){
+      stateRef.current=mkState();
+      setDisplay({phase:'idle',score:0,earned:0,lives:3,jackpotReady:false});
+    }
+  },[]);
+
+  useEffect(()=>{
+    const canvas=canvasRef.current;
+    if(!canvas)return;
+    canvas.width=W;canvas.height=H;
+    const ctx=canvas.getContext('2d');
+
+    // ─ trap pattern spawner based on difficulty
+    const spawnTrapPattern=(s)=>{
+      const d=s.diffLevel;
+      const r=Math.random();
+      if(d===1){
+        // kolay: mostly single, arasıra double
+        if(r<0.65)spawnSpike(s,W+20,{type:'single'});
+        else if(r<0.88)spawnSpike(s,W+20,{type:'double'});
+        else spawnSpike(s,W+20,{type:'tall'});
+      } else if(d===2){
+        if(r<0.3)spawnSpike(s,W+20,{type:'single'});
+        else if(r<0.55)spawnSpike(s,W+20,{type:'double'});
+        else if(r<0.72)spawnSpike(s,W+20,{type:'triple'});
+        else if(r<0.85)spawnSpike(s,W+20,{type:'tall'});
+        else if(r<0.95)spawnSpike(s,W+20,{type:'moving'});
+        else spawnSpike(s,W+20,{type:'air'});
+      } else if(d>=3){
+        if(r<0.15)spawnSpike(s,W+20,{type:'single'});
+        else if(r<0.30)spawnSpike(s,W+20,{type:'double'});
+        else if(r<0.48)spawnSpike(s,W+20,{type:'triple'});
+        else if(r<0.60)spawnSpike(s,W+20,{type:'tall'});
+        else if(r<0.72)spawnSpike(s,W+20,{type:'moving'});
+        else if(r<0.83)spawnSpike(s,W+20,{type:'air'});
+        else if(r<0.92)spawnSpike(s,W+20,{type:'wall'});
+        else{
+          // double pattern: tikan, boşluq, tikan
+          spawnSpike(s,W+20,{type:'single'});
+          spawnSpike(s,W+65,{type:'tall'});
+        }
+      }
+    };
+
+    const drawSpike=(ctx,t,alpha=1)=>{
+      ctx.save();
+      ctx.globalAlpha=alpha;
+      // spike glow
+      const glowColor=t.type==='spike_air'?'#F59E0B':t.type==='spike_moving'?'#06B6D4':'#EF4444';
+      ctx.shadowColor=glowColor;ctx.shadowBlur=14;
+      // draw spike(s): each 18px wide spike triangle in the hitbox
+      const spikeW=t.w;
+      const spikeH=t.h;
+      if(t.type==='spike_air'){
+        // inverted spike — tip pointing DOWN
+        ctx.fillStyle='#F59E0B';
+        ctx.beginPath();
+        ctx.moveTo(t.x,t.y);
+        ctx.lineTo(t.x+spikeW/2,t.y+spikeH);
+        ctx.lineTo(t.x+spikeW,t.y);
+        ctx.closePath();ctx.fill();
+        // little base cap
+        ctx.fillStyle='rgba(245,158,11,0.6)';
+        ctx.fillRect(t.x-2,t.y-6,spikeW+4,8);
+      } else {
+        // normal spike — tip pointing UP
+        ctx.fillStyle=t.type==='spike_moving'?'#06B6D4':'#EF4444';
+        // base
+        ctx.fillStyle='rgba(100,10,10,0.6)';
+        ctx.fillRect(t.x-1,GROUND-4,spikeW+2,4);
+        ctx.fillStyle=t.type==='spike_moving'?'#06B6D4':t.type==='spike_tall'?'#FF6B00':'#EF4444';
+        ctx.beginPath();
+        ctx.moveTo(t.x,t.y+spikeH);
+        ctx.lineTo(t.x+spikeW/2,t.y);
+        ctx.lineTo(t.x+spikeW,t.y+spikeH);
+        ctx.closePath();ctx.fill();
+        // highlight
+        ctx.fillStyle='rgba(255,255,255,0.25)';
+        ctx.beginPath();
+        ctx.moveTo(t.x+spikeW*0.2,t.y+spikeH*0.8);
+        ctx.lineTo(t.x+spikeW/2,t.y+spikeH*0.1);
+        ctx.lineTo(t.x+spikeW*0.5,t.y+spikeH*0.8);
+        ctx.closePath();ctx.fill();
+      }
+      ctx.shadowBlur=0;ctx.restore();
+    };
+
+    const loop=()=>{
+      const s=stateRef.current;
+      ctx.clearRect(0,0,W,H);
+
+      // bg
+      const bg=ctx.createLinearGradient(0,0,0,H);
+      bg.addColorStop(0,'#0a0020');bg.addColorStop(1,'#05030F');
+      ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+
+      // scrolling neon grid
+      const lineOff=(s.frame*s.speed)%50;
+      ctx.strokeStyle='rgba(168,85,247,0.07)';ctx.lineWidth=1;
+      for(let x=-lineOff;x<W;x+=50){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+      for(let y=0;y<H;y+=50){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+
+      // ground
+      ctx.fillStyle='rgba(168,85,247,0.12)';ctx.fillRect(0,GROUND,W,H-GROUND);
+      ctx.strokeStyle='#A855F7';ctx.lineWidth=2;
+      ctx.shadowColor='#A855F7';ctx.shadowBlur=10;
+      ctx.beginPath();ctx.moveTo(0,GROUND);ctx.lineTo(W,GROUND);ctx.stroke();
+      ctx.shadowBlur=0;
+      // ground texture lines
+      for(let i=0;i<6;i++){
+        const lx=((s.frame*s.speed*0.5)+i*65)%W;
+        ctx.strokeStyle='rgba(168,85,247,0.15)';ctx.lineWidth=1;
+        ctx.beginPath();ctx.moveTo(lx,GROUND);ctx.lineTo(lx-20,H);ctx.stroke();
+      }
+
+      if(s.phase==='playing'||s.phase==='dead'){
+        s.frame++;
+        if(s.phase==='playing'){
+          // physics
+          s.player.vy+=0.6;
+          s.player.y+=s.player.vy;
+          if(s.player.y>=GROUND-PR){s.player.y=GROUND-PR;s.player.vy=0;s.player.onGround=true;}
+          else s.player.onGround=false;
+          if(s.player.invincible>0)s.player.invincible--;
+
+          // difficulty progression
+          s.speedTimer++;
+          if(s.speedTimer>240){
+            s.speedTimer=0;
+            s.speed=Math.min(s.speed+0.25,8.5);
+            s.diffLevel=s.distance<800?1:s.distance<2000?2:3;
+          }
+
+          // coin spawn
+          s.spawnTimer++;
+          if(s.spawnTimer>55){
+            s.spawnTimer=0;
+            const r=Math.random();
+            if(r<0.55)spawnCoin(s,W+20,Math.random()<0.1);
+            else spawnBoost(s,W+20);
+          }
+
+          // trap spawn — separate timer, more frequent than coins
+          s.trapTimer++;
+          const trapInterval=s.diffLevel===1?85:s.diffLevel===2?62:46;
+          if(s.trapTimer>trapInterval){
+            s.trapTimer=0;
+            spawnTrapPattern(s);
+          }
+
+          // update traps
+          s.traps.forEach(t=>{
+            t.x-=s.speed;
+            if(t.type==='spike_moving'){
+              t.moveAnim=(t.moveAnim||0)+0.08;
+              t.y=t.baseY+Math.sin(t.moveAnim)*18;
+            }
+          });
+          s.traps=s.traps.filter(t=>t.x>-40);
+
+          // update coins & boosts
+          s.coins.forEach(c=>{c.x-=s.speed*0.85;c.anim++;});
+          s.boosts.forEach(b=>{b.x-=s.speed*0.85;b.anim++;});
+          s.coins=s.coins.filter(c=>c.x>-30&&!c.hit);
+          s.boosts=s.boosts.filter(b=>b.x>-30&&!b.hit);
+
+          s.distance+=s.speed;
+          s.score=Math.floor(s.distance/8);
+
+          // coin collect
+          s.coins.forEach(c=>{
+            const dx=c.x-s.player.x,dy=c.y-s.player.y;
+            if(Math.sqrt(dx*dx+dy*dy)<PR+11){
+              c.hit=true;
+              const r=c.gold?0.1:0.02;
+              s.earned=parseFloat((s.earned+r).toFixed(3));
+              s.jackpotProgress=Math.min(s.jackpotProgress+(c.gold?15:3),100);
+              if(s.jackpotProgress>=100&&!s.jackpotReady)s.jackpotReady=true;
+              addParticles(s,c.x,c.y,c.gold?'#FFD700':'#10B981',10);
+              AU.mark();
+              setDisplay(d=>({...d,earned:s.earned,jackpotReady:s.jackpotReady}));
+            }
+          });
+
+          // boost collect
+          s.boosts.forEach(b=>{
+            const dx=b.x-s.player.x,dy=b.y-s.player.y;
+            if(Math.sqrt(dx*dx+dy*dy)<PR+14){
+              b.hit=true;
+              s.player.invincible=90; // 1.5s qısa invincible
+              addParticles(s,b.x,b.y,'#F59E0B',8);
+              AU.draw();
+              setDisplay(d=>({...d}));
+            }
+          });
+
+          // trap collision
+          for(const t of s.traps){
+            if(s.player.invincible>0)break;
+            const px=s.player.x,py=s.player.y;
+            // circle vs rect collision
+            const nearX=Math.max(t.x,Math.min(px,t.x+t.w));
+            const nearY=Math.max(t.y,Math.min(py,t.y+t.h));
+            const dx=px-nearX,dy=py-nearY;
+            if(dx*dx+dy*dy<(PR-2)*(PR-2)){
+              s.lives--;
+              addParticles(s,px,py,'#EF4444',14);
+              AU.lose();
+              s.player.invincible=120; // 2s invincible after hit
+              if(s.lives<=0){
+                s.phase='dead';
+                const fe=s.earned;
+                setDisplay(d=>({...d,phase:'dead',score:s.score,earned:fe,lives:0}));
+                if(setUser&&fe>0)setUser(u=>u?({...u,balance:parseFloat((u.balance+fe).toFixed(2))}):u);
+              } else {
+                setDisplay(d=>({...d,lives:s.lives}));
+              }
+              break;
+            }
+          }
+        }
+
+        // ─ DRAW ─
+        // traps
+        s.traps.forEach(t=>drawSpike(ctx,t));
+
+        // boosts
+        s.boosts.forEach(b=>{
+          const pulse=Math.sin(b.anim*0.12)*0.2+1;
+          ctx.save();ctx.translate(b.x,b.y+Math.sin(b.anim*0.08)*5);ctx.scale(pulse,pulse);
+          ctx.fillStyle='#F59E0B';ctx.shadowColor='#F59E0B';ctx.shadowBlur=16;
+          ctx.font='22px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+          ctx.fillText('🛡️',0,0);
+          ctx.shadowBlur=0;ctx.restore();
+        });
+
+        // coins
+        s.coins.forEach(c=>{
+          const pulse=Math.sin(c.anim*0.1)*0.15+1;
+          ctx.save();ctx.translate(c.x,c.y+Math.sin(c.anim*0.06)*5);ctx.scale(pulse,pulse);
+          ctx.shadowColor=c.gold?'#FFD700':'#10B981';ctx.shadowBlur=18;
+          ctx.beginPath();ctx.arc(0,0,c.gold?14:10,0,Math.PI*2);
+          ctx.fillStyle=c.gold?'#FFD700':'#10B981';ctx.fill();
+          ctx.shadowBlur=0;
+          ctx.fillStyle=c.gold?'rgba(180,90,0,0.85)':'rgba(0,60,30,0.85)';
+          ctx.font=`bold ${c.gold?13:10}px Bebas Neue,cursive`;
+          ctx.textAlign='center';ctx.textBaseline='middle';
+          ctx.fillText(c.gold?'₼':'✦',0,1);
+          ctx.restore();
+        });
+
+        // player
+        const p=s.player;
+        const blink=p.invincible>0&&Math.floor(p.invincible/6)%2===0;
+        if(!blink){
+          const legOff=p.onGround?Math.sin(s.frame*0.32)*4:0;
+          ctx.save();ctx.translate(p.x,p.y);
+          ctx.shadowColor=p.invincible>0?'#F59E0B':'#FF6B9D';ctx.shadowBlur=p.invincible>0?30:20;
+          const pg=ctx.createRadialGradient(-4,-4,2,0,0,PR);
+          pg.addColorStop(0,'#fff');
+          pg.addColorStop(0.4,p.invincible>0?'#F59E0B':'#FF6B9D');
+          pg.addColorStop(1,p.invincible>0?'#F59E0B':'#A855F7');
+          ctx.fillStyle=pg;ctx.beginPath();ctx.arc(0,0,PR,0,Math.PI*2);ctx.fill();
+          ctx.shadowBlur=0;
+          // legs
+          ctx.fillStyle=p.invincible>0?'#F59E0B':'#A855F7';
+          ctx.fillRect(-8,PR-3,6,7+legOff);
+          ctx.fillRect(2,PR-3,6,7-legOff);
+          ctx.fillStyle='rgba(255,255,255,0.4)';
+          ctx.beginPath();ctx.ellipse(-5,-7,5,3,-0.5,0,Math.PI*2);ctx.fill();
+          ctx.restore();
+        }
+
+        // particles
+        s.particles.forEach(pp=>{pp.x+=pp.vx;pp.y+=pp.vy;pp.vy+=0.15;pp.alpha-=0.025;});
+        s.particles=s.particles.filter(pp=>pp.alpha>0);
+        s.particles.forEach(pp=>{
+          ctx.save();ctx.globalAlpha=Math.max(0,pp.alpha);
+          ctx.fillStyle=pp.color;ctx.shadowColor=pp.color;ctx.shadowBlur=6;
+          ctx.beginPath();ctx.arc(pp.x,pp.y,pp.size/2,0,Math.PI*2);ctx.fill();ctx.restore();
+        });
+
+        // HUD
+        if(s.phase==='playing'){
+          // lives hearts top-left
+          ctx.font='18px Arial';ctx.textBaseline='top';
+          for(let i=0;i<3;i++){
+            ctx.globalAlpha=i<s.lives?1:0.18;
+            ctx.fillText('❤️',8+i*26,8);
+          }
+          ctx.globalAlpha=1;
+
+          // score & earned
+          ctx.fillStyle='rgba(0,0,0,0.55)';ctx.fillRect(W/2-62,8,124,32);
+          ctx.fillStyle='#FFD700';ctx.font='bold 17px Bebas Neue,cursive';ctx.textAlign='center';ctx.textBaseline='middle';
+          ctx.fillText(`⭐${s.score}  ₼${s.earned.toFixed(2)}`,W/2,24);
+
+          // diff badge top-right
+          const dColors=['','#10B981','#F59E0B','#EF4444'];
+          const dLabels=['','ASAN','ORTA','ÇƏTIN'];
+          ctx.fillStyle=dColors[s.diffLevel]||'#10B981';
+          ctx.font='bold 11px Bebas Neue,cursive';ctx.textAlign='right';
+          ctx.fillText(`LVL ${s.diffLevel} ${dLabels[s.diffLevel]||''}`,W-8,20);
+
+          // jackpot bar
+          const bw=160,bh=8,bx=(W-bw)/2,by=46;
+          ctx.fillStyle='rgba(255,255,255,0.07)';ctx.fillRect(bx,by,bw,bh);
+          const jg=ctx.createLinearGradient(bx,0,bx+bw,0);
+          jg.addColorStop(0,'#FF6B9D');jg.addColorStop(1,'#FFD700');
+          ctx.fillStyle=jg;ctx.fillRect(bx,by,bw*(s.jackpotProgress/100),bh);
+          ctx.fillStyle=s.jackpotProgress>=100?'#FFD700':'rgba(255,255,255,0.35)';
+          ctx.font='bold 10px Bebas Neue,cursive';ctx.textAlign='center';
+          ctx.fillText(s.jackpotProgress>=100?'🎰 JACKPOT! TOXUN!':'🎰 '+Math.floor(s.jackpotProgress)+'%',W/2,68);
+        }
+      }
+
+      // idle screen
+      if(s.phase==='idle'){
+        ctx.fillStyle='rgba(255,255,255,0.05)';ctx.fillRect(W/2-130,H/2-58,260,116);
+        ctx.fillStyle='#10B981';ctx.font='bold 34px Bebas Neue,cursive';ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.fillText('COIN RUNNER',W/2,H/2-22);
+        ctx.fillStyle='rgba(255,255,255,0.55)';ctx.font='14px DM Sans,sans-serif';
+        ctx.fillText('Toxun / Klikle — Başla!',W/2,H/2+6);
+        ctx.fillStyle='#EF4444';ctx.font='bold 11px Bebas Neue,cursive';
+        ctx.fillText('⚠ 3 CAN • TİKANLAR ARTAR • ÇƏTIN!',W/2,H/2+30);
+        // idle player
+        const iy=GROUND-PR+Math.sin(Date.now()*0.003)*8;
+        ctx.save();ctx.translate(60,iy);
+        ctx.shadowColor='#FF6B9D';ctx.shadowBlur=20;
+        const ipg=ctx.createRadialGradient(-4,-4,2,0,0,PR);
+        ipg.addColorStop(0,'#fff');ipg.addColorStop(0.4,'#FF6B9D');ipg.addColorStop(1,'#A855F7');
+        ctx.fillStyle=ipg;ctx.beginPath();ctx.arc(0,0,PR,0,Math.PI*2);ctx.fill();
+        ctx.shadowBlur=0;ctx.restore();
+        // show some idle spikes for preview
+        const previewSpikes=[{x:180,y:GROUND-22,w:18,h:22,type:'spike'},{x:220,y:GROUND-22,w:18,h:22,type:'spike'},{x:280,y:GROUND-38,w:20,h:38,type:'spike_tall'},{x:330,y:GROUND-22,w:18,h:22,type:'spike'}];
+        previewSpikes.forEach(t=>drawSpike(ctx,t,0.4));
+      }
+
+      rafRef.current=requestAnimationFrame(loop);
+    };
+    rafRef.current=requestAnimationFrame(loop);
+    return()=>cancelAnimationFrame(rafRef.current);
+  },[setUser]);
+
+  const handleJackpot=useCallback(()=>{
+    const s=stateRef.current;
+    if(s.phase!=='playing'||!s.jackpotReady||s.jackpotSpun)return;
+    s.jackpotSpun=true;s.jackpotReady=false;s.jackpotProgress=0;
+    const amt=[0.5,1,2,0.25,0.1][Math.floor(Math.random()*5)];
+    s.earned=parseFloat((s.earned+amt).toFixed(3));
+    AU.bingo();
+    if(setUser)setUser(u=>u?({...u,balance:parseFloat((u.balance+amt).toFixed(2))}):u);
+    setTimeout(()=>{s.jackpotSpun=false;},500);
+    setDisplay(d=>({...d,jackpotReady:false,earned:s.earned}));
+  },[setUser]);
+
+  const handleTap=useCallback(()=>{
+    const s=stateRef.current;
+    if(s.phase==='playing'&&s.jackpotReady){handleJackpot();return;}
+    jump();
+  },[jump,handleJackpot]);
+
+  return(
+    <div style={{minHeight:"100vh",display:"flex",flexDirection:"column",background:"#05030F"}}>
+      <div style={{padding:"12px 16px",background:"rgba(5,3,15,0.95)",backdropFilter:"blur(12px)",borderBottom:"1px solid rgba(255,255,255,0.06)",display:"flex",alignItems:"center",justifyContent:"space-between",position:"sticky",top:0,zIndex:50}}>
+        <button onClick={onBack} style={{background:"rgba(255,255,255,0.07)",border:"1px solid rgba(255,255,255,0.1)",borderRadius:10,padding:"10px 16px",color:"rgba(255,255,255,0.7)",fontSize:14,cursor:"pointer",fontFamily:"'Bebas Neue',cursive",letterSpacing:1,minHeight:48}}>← GERİ</button>
+        <div style={{fontFamily:"'Bebas Neue',cursive",fontSize:18,letterSpacing:3,background:"linear-gradient(90deg,#10B981,#EF4444)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>🏃 COIN RUNNER</div>
+        {user&&<div style={{background:"rgba(255,215,0,0.12)",border:"1px solid rgba(255,215,0,0.3)",borderRadius:10,padding:"8px 14px",fontFamily:"'Bebas Neue',cursive",color:"#FFD700",fontSize:13}}>₼{user.balance.toFixed(2)}</div>}
+        {!user&&<div style={{width:60}}/>}
+      </div>
+
+      <div style={{flex:1,position:"relative",display:"flex",justifyContent:"center",alignItems:"flex-start"}}>
+        <canvas ref={canvasRef} onClick={handleTap} onTouchStart={e=>{e.preventDefault();handleTap();}}
+          style={{display:"block",cursor:"pointer",touchAction:"none",maxWidth:"100%"}}/>
+        {display.phase==="dead"&&(
+          <div style={{position:"absolute",inset:0,background:"rgba(0,0,0,0.85)",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",animation:"fadeIn .3s ease"}}>
+            <div style={{fontSize:64,marginBottom:8}}>💀</div>
+            <div style={{fontFamily:"'Bebas Neue',cursive",fontSize:38,letterSpacing:4,color:"#EF4444",marginBottom:8}}>OYUN BİTDİ</div>
+            <div style={{fontFamily:"'Bebas Neue',cursive",fontSize:20,color:"#FFD700",marginBottom:4}}>⭐ {display.score} MƏSAFƏ</div>
+            {display.earned>0&&<div style={{fontFamily:"'Bebas Neue',cursive",fontSize:24,color:"#10B981",background:"rgba(16,185,129,0.1)",border:"1px solid rgba(16,185,129,0.3)",borderRadius:12,padding:"10px 24px",marginBottom:16,animation:"bigBounce .5s ease"}}>+₼{display.earned.toFixed(2)} QAZANDINIZ!</div>}
+            <div style={{color:"rgba(255,255,255,0.35)",fontSize:13,marginBottom:20,fontFamily:"'Bebas Neue',cursive",letterSpacing:1}}>YENIDƏN OYNAMAQ ÜÇÜN TOXUNUN</div>
+            <button onClick={handleTap} style={{padding:"16px 36px",borderRadius:50,border:"none",background:"linear-gradient(135deg,#EF4444,#A855F7)",color:"#fff",fontSize:18,fontFamily:"'Bebas Neue',cursive",letterSpacing:2,cursor:"pointer",boxShadow:"0 6px 24px rgba(239,68,68,0.5)"}}>🔄 YENİDƏN</button>
+          </div>
+        )}
+      </div>
+
+      <div style={{padding:"10px 16px",background:"rgba(0,0,0,0.5)",display:"flex",justifyContent:"center",gap:16,flexWrap:"wrap"}}>
+        {[
+          {icon:"🟢",label:"+₼0.02",color:"rgba(255,255,255,0.4)"},
+          {icon:"🟡",label:"GOLD ₼0.10",color:"#FFD700"},
+          {icon:"🛡️",label:"KALXan",color:"#F59E0B"},
+          {icon:"🎰",label:"JACKPOT",color:"#FF6B9D"},
+          {icon:"🔺",label:"TEK TİKAN",color:"#EF4444"},
+          {icon:"⬆",label:"HÜNDÜr",color:"#FF6B00"},
+          {icon:"〰",label:"HƏRƏKƏTLİ",color:"#06B6D4"},
+          {icon:"✈",label:"HAVA",color:"#F59E0B"},
+        ].map((item,i)=>(
+          <div key={i} style={{textAlign:"center"}}>
+            <div style={{fontSize:14}}>{item.icon}</div>
+            <div style={{fontFamily:"'Bebas Neue',cursive",fontSize:9,color:item.color,letterSpacing:1}}>{item.label}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ─── App ────────────────────────────────────────────────── */
+function App(){
+  const [screen,setScreen]=useState("home");
+  const [user,setUser]=useState(()=>LS.get("lb_user",null));
+  const [gameParams,setGameParams]=useState(null);
+  const [stats,setStats]=useState(()=>LS.get("lb_stats",{games:0,wins:0,streak:0,marks:0}));
+
+  useEffect(()=>{ LS.set("lb_user",user); },[user]);
+  useEffect(()=>{ LS.set("lb_stats",stats); },[stats]);
+
+  const handleRegister=(form)=>{
+    const newUser={...form,balance:10.00,avatar:"😎"};
+    setUser(newUser);
+    setScreen("home");
+    setTimeout(()=>AU.playBg(),300);
+  };
+  const handleTopUp=(amt)=>{setUser(u=>u?({...u,balance:u.balance+amt}):u);};
+  const handleJoinGame=(bet,players)=>{
+    AU.click();
+    setUser(u=>u?({...u,balance:u.balance-bet}):u);
+    setGameParams({bet,players});
+    setScreen("game");
+  };
+  const handleGameEnd=(won)=>{
+    setStats(s=>{
+      const ns={games:s.games+1,wins:s.wins+(won?1:0),streak:won?s.streak+1:0,marks:s.marks||0};
+      LS.set("lb_stats",ns);
+      return ns;
+    });
+    setScreen(won?"lobby":"home");
+  };
+
+  return(
+    <div style={{minHeight:"100vh",background:"radial-gradient(ellipse at 50% 0%,#1a0533 0%,#05030F 65%)",color:"#fff",fontFamily:"'DM Sans',sans-serif",maxWidth:430,margin:"0 auto",position:"relative",overflowX:"hidden"}}>
+      <div style={{position:"fixed",inset:0,backgroundImage:"url(\"data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.025'/%3E%3C/svg%3E\")",pointerEvents:"none",zIndex:0,opacity:0.5}}/>
+      <div style={{position:"relative",zIndex:1}}>
+        {screen==="home"&&<HomeScreen onPlay={()=>{AU.click();setScreen("lobby");}} onRegister={()=>{AU.click();setScreen("register");}} onMiniGames={()=>{AU.click();setScreen("minigames");}} stats={stats} user={user} onTopUp={handleTopUp}/>}
+        {screen==="register"&&<RegisterScreen onBack={()=>{AU.click();setScreen("home");}} onRegister={handleRegister}/>}
+        {screen==="lobby"&&<LobbyScreen onBack={()=>{AU.click();setScreen("home");}} onJoinGame={handleJoinGame} user={user}/>}
+        {screen==="game"&&gameParams&&<GameScreen bet={gameParams.bet} players={gameParams.players} onEnd={handleGameEnd} user={user} setUser={setUser}/>}
+        {screen==="minigames"&&<MiniGamesMenu onBack={()=>{AU.click();setScreen("home");}} onSelectGame={(g)=>{AU.click();setScreen(g);}} user={user}/>}
+        {screen==="flappy"&&<FlappyCoin onBack={()=>{AU.click();setScreen("minigames");}} user={user} setUser={setUser}/>}
+        {screen==="blockblast"&&<BlockBlast onBack={()=>{AU.click();setScreen("minigames");}} user={user} setUser={setUser}/>}
+        {screen==="coinrunner"&&<CoinRunner onBack={()=>{AU.click();setScreen("minigames");}} user={user} setUser={setUser}/>}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+
+<!-- PWA Service Worker -->
+<script>
+if('serviceWorker' in navigator){
+  const swContent = `
+const CACHE='lb-v2';
+const ASSETS=['/'];
+self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)));self.skipWaiting();});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))));});
+self.addEventListener('fetch',e=>{e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).catch(()=>caches.match('/'))));});
+  `;
+  const blob=new Blob([swContent],{type:'application/javascript'});
+  const url=URL.createObjectURL(blob);
+  navigator.serviceWorker.register(url).catch(()=>{});
+}
+</script>
+</body>
+</html>
